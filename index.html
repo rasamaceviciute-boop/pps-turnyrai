@@ -222,7 +222,7 @@ footer{background:var(--soft);border-top:1px solid var(--line);color:var(--mut);
 <script>
 /* ================== NUSTATYMAI ================== */
 const CONFIG = {
-  API_URL: (location.hostname.endsWith('github.io') ? 'https://script.google.com/macros/s/AKfycbyOgCb6QY2vv8FegA3AA-rIGgCfIY7QkCw1-Y7O2F7KSzyaKazmgfGeoD9ujykRs9EK/exec' : ''),  // Apps Script adresas. Tuščias = bandomasis režimas (naršyklės atmintis)
+  API_URL: ((location.hostname.endsWith('github.io') || location.hostname.endsWith('pingpongspot.lt')) ? 'https://script.google.com/macros/s/AKfycbyOgCb6QY2vv8FegA3AA-rIGgCfIY7QkCw1-Y7O2F7KSzyaKazmgfGeoD9ujykRs9EK/exec' : ''),  // Apps Script adresas. Tuščias = bandomasis režimas (naršyklės atmintis)
   RATINGS_URL: 'reitingai.json',
   NO_RATING: 0
 };
