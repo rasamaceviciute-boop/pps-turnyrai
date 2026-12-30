@@ -7,7 +7,7 @@
  * pvz. {"Rasa":"slaptazodis1","Teisėjas":"slaptazodis2"}.
  */
 const SHEET_ID = '1QcL44DKWDSOYT7hGifFwkHk1ciIxbwO85tgb0PIWNjs';
-const RATINGS_URL = 'https://rasamaceviciute-boop.github.io/pps-turnyrai/reitingai.json';
+const RATINGS_URL = 'https://raw.githubusercontent.com/rasamaceviciute-boop/pps-turnyrai/main/reitingai.json';
 const NO_RATING = 7777;
 const CHUNK = 45000;     // Google lentelės langelyje telpa iki 50 000 ženklų
 const CHUNKS = 8;
