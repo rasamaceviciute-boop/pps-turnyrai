@@ -8,7 +8,7 @@
  */
 const SHEET_ID = '1QcL44DKWDSOYT7hGifFwkHk1ciIxbwO85tgb0PIWNjs';
 const RATINGS_URL = 'https://raw.githubusercontent.com/rasamaceviciute-boop/pps-turnyrai/main/reitingai.json';
-const NO_RATING = 7777;
+const NO_RATING = 0;   // reitingas = LSTA taškai; nerastam – 0
 const CHUNK = 45000;     // Google lentelės langelyje telpa iki 50 000 ženklų
 const CHUNKS = 8;
 
@@ -21,13 +21,29 @@ function doPost(e) {
   try { d = JSON.parse(e.postData.contents); } catch (err) { return out({ok: false, error: 'Blogi duomenys'}); }
   try {
     switch (d.action) {
-      case 'list': return out({ok: true, items: allTournaments().map(summary).sort((a, b) => String(b.date).localeCompare(String(a.date)))});
+      case 'all': return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(t => { t.players.forEach(p => { delete p.key; delete p.contact; }); return t; })});
+      case 'list': return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(summary).sort((a, b) => String(b.date).localeCompare(String(a.date)))});
       case 'get': {
         const t = getT(d.id);
         if (!t) return out({ok: false, error: 'Turnyras nerastas'});
         const adm = whoIs(d.token);
-        t.players.forEach(p => { delete p.key; if (!adm) delete p.contact; });
+        (t.players || []).forEach(p => { delete p.key; if (!adm) delete p.contact; });
+        if (t.id === '_lygos' && !adm) (t.leagues || []).forEach(l => l.teams.forEach(x => { delete x.email; delete x.phone; delete x.comment; }));
         return out({ok: true, t});
+      }
+      case 'lteam': {   // komandos registracija į lygą (be prisijungimo)
+        return withLock(() => {
+          const L = getT('_lygos'); const lg = L && (L.leagues || []).find(x => x.id === d.league);
+          if (!lg) return out({ok: false, error: 'Lyga nerasta'});
+          if (!lg.regOpen) return out({ok: false, error: 'Registracija į šią lygą baigta'});
+          const tm = d.team || {}; const nm = String(tm.name || '').trim();
+          if (!nm || !Array.isArray(tm.players) || tm.players.length < 2) return out({ok: false, error: 'Trūksta komandos duomenų'});
+          if (lg.teams.some(x => norm(x.name) === norm(nm))) return out({ok: false, error: 'Tokia komanda jau užregistruota'});
+          lg.teams.push({id: Utilities.getUuid().slice(0, 8), name: nm.slice(0, 80), captain: String(tm.captain || '').slice(0, 80), email: String(tm.email || '').slice(0, 80),
+            phone: String(tm.phone || '').slice(0, 40), comment: String(tm.comment || '').slice(0, 300), players: tm.players.slice(0, 12).map(x => String(x).slice(0, 60)), at: new Date().toISOString()});
+          L.version = (L.version || 0) + 1; putT(L);
+          return out({ok: true});
+        });
       }
       case 'login': {
         const orgs = JSON.parse(PropertiesService.getScriptProperties().getProperty('ORGANIZATORIAI') || '{}');
@@ -105,7 +121,7 @@ function validateRegistration(t, d, rr) {
   if (t.gender === 'moterys' && d.gender !== 'female') return {ok: false, error: 'Šis turnyras skirtas moterims.'};
   if (t.maxPlayers && t.players.length >= t.maxPlayers) return {ok: false, error: 'Vietų nebeliko.'};
   if (t.players.some(p => norm(p.name) === norm(name))) return {ok: false, error: 'Žaidėjas tokiu vardu jau užregistruotas.'};
-  if (t.minRank && rr.rating < t.minRank) return {ok: false, error: 'Šiame turnyre gali žaisti tik žaidėjai, kurių reitingo vieta ' + t.minRank + ' ar žemesnė (jūsų ' + rr.rating + ').'};
+  if (t.minRank && rr.found && rr.place < t.minRank) return {ok: false, error: 'Šiame turnyre gali žaisti tik žaidėjai, kurių LSTA reitingo vieta ' + t.minRank + ' ar žemesnė (jūsų ' + rr.place + ').'};
   return {ok: true, player: {id: uid(), name, gender: d.gender, contact: String(d.contact || '').trim().slice(0, 100), key: String(d.key || '').slice(0, 40), rating: rr.rating, points: rr.found ? rr.points : null, at: new Date().toISOString()}};
 }
 
@@ -132,7 +148,7 @@ function findRating(name, gender) {
   const hits = list.filter(p => norm(p[0] + ' ' + p[1]) === n || norm(p[1] + ' ' + p[0]) === n);
   if (!hits.length) return {rating: NO_RATING, found: false};
   const best = hits.reduce((a, b) => (b[2] < a[2] ? b : a));
-  return {rating: best[2], points: best[3] || 0, found: true};
+  return {rating: best[3] || 0, place: best[2], points: best[3] || 0, found: true};
 }
 
 /* ---------- saugykla ---------- */

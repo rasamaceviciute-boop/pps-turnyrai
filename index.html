@@ -12,6 +12,7 @@
 <style>
 :root{--pink:#ED008E;--pink2:#C70077;--lime:#8CEB0C;--anth:#2B2B2B;--anth2:#363636;--bg:#FFFFFF;--soft:#F2F2F2;--soft2:#E8E8E8;--fg:#1A1A1A;--mut:#6E6E6E;--line:#E2E2E2}
 *{box-sizing:border-box}
+html,body{overflow-x:clip}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Montserrat,Arial,sans-serif;font-size:14.25px;line-height:1.55}
 a{color:inherit}
 .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
@@ -30,6 +31,7 @@ body{display:flex;flex-direction:column;min-height:100vh}main{padding:0 0 90px;f
 h1{font-weight:900;text-transform:uppercase;letter-spacing:-.01em;font-size:clamp(25px,4.2vw,42px);line-height:1.08;margin:0 0 12px}
 h1 em{font-style:normal;color:var(--pink)}
 h2{font-weight:900;text-transform:uppercase;letter-spacing:-.01em;font-size:19px;margin:40px 0 14px}
+h2.sec{font-weight:900;text-transform:uppercase;font-size:16px;letter-spacing:.02em;margin:34px 0 14px}
 .kicker{font-weight:700;font-size:11.4px;letter-spacing:.2em;text-transform:uppercase;color:var(--pink);margin-bottom:12px}
 .sub{color:var(--mut);margin:0}
 table{width:100%;border-collapse:collapse}
@@ -55,6 +57,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft2)}
 .tabs a{padding:13px 16px;font-weight:700;font-size:11.4px;letter-spacing:.15em;text-transform:uppercase;text-decoration:none;color:#a9a9a9;border-bottom:3px solid transparent}
 .tabs a:hover{color:#fff}
 .tabs a.on{color:#fff;border-color:var(--pink)}
+.toptabs a{font-weight:600;font-size:12.5px}
+.lgact a{margin-right:14px;font-size:13px;white-space:nowrap}
+@media(max-width:640px){header nav{gap:10px}header nav a{font-size:9.5px;letter-spacing:.05em}header img{height:20px}.badge{font-size:9.5px;padding:3px 8px}}
+@media(max-width:640px){.lgact a{display:block;margin:2px 0}.tblscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 30px;font-size:13.3px}
 .meta a{color:#fff}
 form .f{margin-bottom:20px}
@@ -112,8 +118,9 @@ td .sharew{margin-left:8px;vertical-align:-5px}
 @media(max-width:1300px){.groups.pub{grid-template-columns:repeat(min(var(--cols,4),2),minmax(0,1fr))}}
 @media(max-width:640px){.groups.pub{grid-template-columns:1fr;--w:100%;margin-left:0}}
 .gtitle{font-weight:900;text-transform:uppercase;font-size:14.25px;margin:0 0 8px}
-.cross td,.cross th{text-align:center;padding:10px 7px;font-size:13.3px}
+.cross td,.cross th{text-align:center;padding:10px 5px;font-size:13.3px}
 .cross td.nm,.cross th.nm{text-align:left}
+.cross th.gth{font-weight:900;font-size:14.25px;color:#0B0B0B;letter-spacing:0;padding-left:0}
 .cross td.x{color:#555}
 .tree-wrap{overflow-x:auto;padding:4px 0 12px;--w:min(1680px,calc(100vw - 64px));width:var(--w);margin-left:calc(50% - var(--w)/2)}
 .tree{position:relative;margin:0 auto}
@@ -128,17 +135,29 @@ td .sharew{margin-left:8px;vertical-align:-5px}
 .tree .tsel{position:absolute}
 .tree .tsel .sc{height:22px;font-size:12px;padding:0 4px;width:66px}
 .tree .tplace{position:absolute;font-weight:700;color:var(--pink);white-space:nowrap}
-.cross td.pl,.cross th:last-child{border-left:1px solid #dcdcdc}
+.cross td.pl,.cross th.plh{border-left:1px solid #dcdcdc}
+.cross th{border-bottom:1px solid #dcdcdc}
+.cross td{border-bottom:1px solid #dcdcdc}
+.cross td.mvc,.cross th.mvh{border-left:1px solid #dcdcdc}
+.cross th.mvh{text-transform:none;letter-spacing:0;font-size:12px}
+.cross td.mvc{padding-left:8px;padding-right:4px}
+.cross td.nm{white-space:nowrap}
+.cross td.mvc .mvsel{font-size:11px;padding:1px 0}
+.cross td.mvc .mvsel{margin-left:0}
 .cross td.pts{font-weight:700}
 .cross td.pl{color:var(--pink);font-weight:900}
 .mbox{background:var(--soft);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:22px}
-.matches th{background:var(--soft2);color:#555;padding:11px 10px;border-bottom:1px solid #d9d9d9}
+.matches th{background:#8a8a8a;color:#fff;padding:11px 10px;border-bottom:1px solid #8a8a8a}
 .matches td{font-size:13.3px;padding:10px;border-bottom:1px solid #e0e0e0;background:var(--soft)}
 .matches tbody tr:nth-child(even) td{background:#fff}
 .matches tr:last-child td{border-bottom:0}
 .matches .w{font-weight:700}
 .res{font-weight:700;white-space:nowrap}
 select.sc{width:auto;padding:5px 7px;font-size:12.4px;background:#fff}
+select.sc:focus{border-color:var(--line)}
+.btn.ghost.pinkb{border:1.2px solid var(--pink)}
+select.sc.ffsel,select.sc.ffsel:focus{border:1.47px solid var(--pink)}
+select.sc.wo,select.sc.wo:focus{border-color:var(--pink);color:var(--pink)}
 .ctl .sc,.ctl .btn{height:31px;box-sizing:border-box;margin:0}
 .ctl .btn{padding-top:0;padding-bottom:0}
 .ctl input.sc{background:#fff;padding:5px 8px;font-size:12.4px}
@@ -168,7 +187,15 @@ select.sc{width:auto;padding:5px 7px;font-size:12.4px;background:#fff}
 .lrbox .new{color:var(--pink);font-weight:700}
 .addp{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-end;margin:0 0 18px}
 .addp[hidden]{display:none}
+.scmenu{position:absolute;z-index:60;background:#fff;border:1px solid #d6d6d6;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px 0;font-size:13px;white-space:nowrap}
+.scmenu .si{padding:7px 14px;cursor:pointer}
+.scmenu .si:hover{background:#f2f2f2}
+.scmenu .si.on{color:var(--pink)}
+.scmenu .si b{font-weight:600;margin:0 4px}
+.mvsel.plsel{margin-left:0;color:#ED008E;font-weight:700}
 .mvsel{width:auto;margin-left:10px;padding:1px 2px;font-size:11.5px;height:22px;background:#fff;border:1px solid #cfcfcf;border-radius:3px;color:#555;vertical-align:middle;cursor:pointer}
+input.rinp{background:#fff;border:1px solid #d6d6d6}
+tr:nth-child(even) input.rinp{border-color:transparent}
 .btn.dark{background:#2B2B2B;border-color:#2B2B2B;color:#fff}
 .btn.dark:hover{background:#000;border-color:#000;color:#fff}
 #addf input,#addf select,#addf .btn{height:31px;box-sizing:border-box;padding-top:0;padding-bottom:0;margin:0}
@@ -189,15 +216,15 @@ footer{background:var(--soft);border-top:1px solid var(--line);color:var(--mut);
   <nav id="nav"></nav>
 </div></header>
 <main><div class="wrap" id="app"></div></main>
-<footer><div class="wrap">Reitingas pagal LSTA Lietuvos reitingą (<span id="rdate">…</span>). Žaidėjams, kurių reitinge nėra, skiriama 7777.</div></footer>
+<footer><div class="wrap">Reitingas – LSTA Lietuvos reitingo taškai (<span id="rdate">…</span>). Žaidėjams, kurių reitinge nėra, skiriama 0.</div></footer>
 <div id="toast"></div>
 
 <script>
 /* ================== NUSTATYMAI ================== */
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbyOgCb6QY2vv8FegA3AA-rIGgCfIY7QkCw1-Y7O2F7KSzyaKazmgfGeoD9ujykRs9EK/exec',  // Apps Script adresas. Tuščias = bandomasis režimas (naršyklės atmintis)
+  API_URL: (location.hostname.endsWith('github.io') ? 'https://script.google.com/macros/s/AKfycbyOgCb6QY2vv8FegA3AA-rIGgCfIY7QkCw1-Y7O2F7KSzyaKazmgfGeoD9ujykRs9EK/exec' : ''),  // Apps Script adresas. Tuščias = bandomasis režimas (naršyklės atmintis)
   RATINGS_URL: 'reitingai.json',
-  NO_RATING: 7777
+  NO_RATING: 0
 };
 
 /* ================== PAGALBINĖS ================== */
@@ -229,7 +256,7 @@ function findRating(name, gender){
   const hits = list.filter(p => norm(p[0]+' '+p[1])===n || norm(p[1]+' '+p[0])===n);
   if(!hits.length) return {rating:CONFIG.NO_RATING, found:false};
   const best=hits.reduce((a,b)=>b[2]<a[2]?b:a);
-  return {rating: best[2], points: best[3]||0, found:true, many: hits.length>1};
+  return {rating: best[3]||0, place: best[2], points: best[3]||0, found:true, many: hits.length>1};   // reitingas = LSTA taškai
 }
 
 /* ================== DUOMENŲ SAUGYKLA ================== */
@@ -249,8 +276,16 @@ const LocalDB = {
     const db = this.load();
     const pub = t => t;
     switch(action){
-      case 'list': return {ok:true, items:Object.values(db).map(summary).sort((a,b)=>(b.date||'').localeCompare(a.date||''))};
-      case 'get': return db[d.id] ? {ok:true, t:pub(db[d.id])} : {ok:false, error:'Turnyras nerastas'};
+      case 'all': return {ok:true, items:Object.values(db).filter(t=>t.id[0]!=='_')};
+      case 'list': return {ok:true, items:Object.values(db).filter(t=>t.id[0]!=='_').map(summary).sort((a,b)=>(b.date||'').localeCompare(a.date||''))};
+      case 'get': if(d.id==='_lygos' && db._lygos){ const L=JSON.parse(JSON.stringify(db._lygos)); if(d.token!=='demo') L.leagues.forEach(l=>l.teams.forEach(t=>{delete t.email;delete t.phone;delete t.comment;})); return {ok:true,t:L}; }
+        return db[d.id] ? {ok:true, t:pub(db[d.id])} : {ok:false, error:'Turnyras nerastas'};
+      case 'lteam': {
+        const L=db._lygos, lg=L&&L.leagues.find(x=>x.id===d.league); if(!lg) return {ok:false,error:'Lyga nerasta'};
+        if(!lg.regOpen) return {ok:false,error:'Registracija į šią lygą baigta'};
+        if(lg.teams.some(t=>norm(t.name)===norm(d.team.name))) return {ok:false,error:'Tokia komanda jau užregistruota'};
+        lg.teams.push({...d.team, id:uid(), at:new Date().toISOString()}); L.version=(L.version||0)+1; this.save(db); return {ok:true};
+      }
       case 'login': return d.password==='demo' ? {ok:true, token:'demo', who:'Organizatorius'} : {ok:false, error:'Neteisingas slaptažodis'};
       case 'save': {
         if(d.token!=='demo') return {ok:false,error:'Reikia prisijungti'};
@@ -289,7 +324,7 @@ function validateRegistration(t, d, rr){
   if(t.gender==='moterys' && d.gender!=='female') return {ok:false,error:'Šis turnyras skirtas moterims.'};
   if(t.maxPlayers && t.players.length>=t.maxPlayers) return {ok:false,error:'Vietų nebeliko.'};
   if(t.players.some(p=>norm(p.name)===norm(name))) return {ok:false,error:'Žaidėjas tokiu vardu jau užregistruotas.'};
-  if(t.minRank && rr.rating < t.minRank) return {ok:false,error:'Šiame turnyre gali žaisti tik žaidėjai, kurių reitingo vieta '+t.minRank+' ar žemesnė (jūsų '+rr.rating+').'};
+  if(t.minRank && rr.found && rr.place < t.minRank) return {ok:false,error:'Šiame turnyre gali žaisti tik žaidėjai, kurių LSTA reitingo vieta '+t.minRank+' ar žemesnė (jūsų '+rr.place+').'};
   return {ok:true, player:{id:uid(), name, gender:d.gender, contact:String(d.contact||'').trim(), key:String(d.key||'').slice(0,40), rating:rr.rating, points: rr.found?rr.points:null, at:new Date().toISOString()}};
 }
 
@@ -338,6 +373,30 @@ function stats(ids, matches){
 }
 const ratio = s => s.sl===0 ? (s.sw>0?1e9:0) : s.sw/s.sl;
 // Vietų nustatymas: taškai -> tarpusavio taškai -> tarpusavio setų santykis -> reitingas
+// nebaigto pogrupio vieta finaluose: '@g2p0' = 3 pogrupio 1 vieta
+const isTok = id => typeof id==='string' && id[0]==='@';
+const tokLabel = id => { const m=/^@g(\d+)p(\d+)$/.exec(id); return m ? `${+m[1]+1} pogrupio ${+m[2]+1} vieta` : '?'; };
+const groupDone = g => g.matches.length>0 && g.matches.every(m=>m.r);
+// kai pogrupis baigtas – jo žymės finaluose pakeičiamos tikrais žaidėjais
+function fixTokens(t){
+  if(!t.finals || !t.groups) return;
+  const P=pmap(t), map={};
+  t.groups.forEach((g,gi)=>{ if(groupDone(g)) groupOrder(g,P).forEach((id,k)=>map['@g'+gi+'p'+k]=id); });
+  const rep = id => isTok(id) && map[id] ? map[id] : id;
+  const allGroupMatches=t.groups.flatMap(g=>g.matches);
+  t.finals.forEach(f=>{
+    f.players=f.players.map(rep);
+    (f.matches||[]).forEach(m=>{ const was=isTok(m.a)||isTok(m.b); m.a=rep(m.a); m.b=rep(m.b);
+      if(was && !isTok(m.a) && !isTok(m.b) && !m.r && t.carryOver!==false){ const o=allGroupMatches.find(x=>(x.a===m.a&&x.b===m.b)||(x.a===m.b&&x.b===m.a)); if(o&&o.r){ m.r= o.a===m.a?o.r:flip(o.r); m.carried=true; } } });
+    if(f.tree) f.tree.matches.forEach(m=>{ ['A','B'].forEach(k=>{ if('p' in m[k]) m[k].p=rep(m[k].p); }); });
+  });
+}
+function groupOrder(g, P){ return rankIds(g.players, g.matches, P); }
+// organizatorius sukeičia žaidėjų eilės numerius pogrupyje
+async function swapPos(gi, id, to){
+  const ps=T.groups[gi].players; const from=ps.indexOf(id); if(from<0||to<0||to>=ps.length||from===to) return;
+  [ps[from], ps[to]]=[ps[to], ps[from]]; await saveT('Eilė pakeista');
+}
 function rankIds(ids, matches, P){
   const order = (list, depth) => {
     if(list.length<=1) return list;
@@ -346,7 +405,7 @@ function rankIds(ids, matches, P){
     if(byPts.length>1) return byPts.flatMap(g=>order(g, depth+1));
     const byRatio = groupBy(list, id=>ratio(S[id]), true);
     if(byRatio.length>1) return byRatio.flatMap(g=>order(g, depth+1));
-    return [...list].sort((x,y)=>(P[x]?.rating??9999)-(P[y]?.rating??9999));
+    return [...list].sort((x,y)=>(+P[y]?.rating||0)-(+P[x]?.rating||0));
   };
   // pirmiausia pagal visų partijų taškus
   const S = stats(ids, matches);
@@ -366,7 +425,8 @@ function roundRobin(ids){
   }
   return out;
 }
-function sortedPlayers(t){return [...t.players].sort((a,b)=>a.rating-b.rating || (a.at||'').localeCompare(b.at||''))}
+function migratePts(t){ if(t.ratingPts) return; t.players.forEach(p=>{ const s=startPoints(p); p.rating=s.pts; }); t.ratingPts=true; }
+function sortedPlayers(t){return [...t.players].sort((a,b)=>(+b.rating||0)-(+a.rating||0) || (a.at||'').localeCompare(b.at||''))}
 function makeGroups(t, n){
   const ps=sortedPlayers(t); const groups=Array.from({length:n},(_,i)=>({name:(i+1)+' pogrupis',players:[]}));
   ps.forEach((p,i)=>{const row=Math.floor(i/n), col=i%n; const g=row%2===0?col:n-1-col; groups[g].players.push(p.id)});
@@ -374,7 +434,7 @@ function makeGroups(t, n){
   return groups;
 }
 function makeFinals(t, advance){
-  const P=pmap(t); const standings=t.groups.map(g=>rankIds(g.players, g.matches, P));
+  const P=pmap(t); const standings=t.groups.map((g,gi)=> groupDone(g) ? groupOrder(g, P) : g.players.map((_,k)=>'@g'+gi+'p'+k));
   const allGroupMatches=t.groups.flatMap(g=>g.matches);
   const first=[], second=[];
   const maxLen=Math.max(...standings.map(s=>s.length));
@@ -445,6 +505,7 @@ function resolveBracket(b){
     else if(a===null&&b===null) o={w:null,l:null,a,b,bye:true};
     else if(a===null) o={w:b,l:null,a,b,bye:true};
     else if(b===null) o={w:a,l:null,a,b,bye:true};
+    else if(isTok(a)||isTok(b)) o=undefined;
     else { const r=parseRes({r:m.r}); o = r ? {w:r.a>r.b?a:b, l:r.a>r.b?b:a, a, b} : undefined; }
     memo[m.id]=o; return o;
   };
@@ -459,6 +520,7 @@ function renderNav(){
   const h=location.hash;
   document.getElementById('nav').innerHTML =
     `<a href="#/" class="${h===''||h==='#/'?'on':''}">Turnyrai</a>`+
+    `<a href="#/reitingai" class="${h.startsWith('#/reitingai')?'on':''}">Reitingai</a>`+
     (isAdmin()? `<a href="#/naujas">+ Naujas</a><span class="who hide-m">${esc(session.who)}</span><a href="#" onclick="logout();return false">Atsijungti</a>`
               : `<a href="#/prisijungti" class="${h.startsWith('#/prisijungti')?'on':''}">Prisijungti</a>`);
 }
@@ -471,25 +533,149 @@ async function route(){
     if(!parts.length) return renderList();
     if(parts[0]==='prisijungti') return renderLogin();
     if(parts[0]==='naujas') return renderEdit(null);
+    if(parts[0]==='lygos') return parts[1] ? renderLyga(parts[1], parts[2]||'') : renderLygos();
+    if(parts[0]==='reitingai') return renderRatings(parts[1]||'');
     if(parts[0]==='t') return renderTournament(parts[1], parts[2]||'');
   }catch(e){ console.error(e); app.innerHTML='<p class="empty">Įvyko klaida: '+esc(e.message)+'</p>'; return; }
   app.innerHTML='<p class="empty">Puslapis nerastas.</p>';
 }
 
 /* ================== SĄRAŠAS ================== */
+function topTabs(on){ return `<div class="tabs toptabs"><a href="#/" class="${on==='turnyrai'?'on':''}">Turnyrai</a><a href="#/lygos" class="${on==='lygos'?'on':''}">Lygos</a></div>`; }
+/* ================== LYGOS (juodraštis) ==================
+   Sezonas → lygos (vyrai / moterys) → komandos, komandų rungtynės, lentelė.
+   Duomenys viename įraše „_lygos“. */
+let LG=null;
+const seasonOf = d => { d=d||new Date(); const y=d.getFullYear(); return d.getMonth()>=7 ? y+'/'+(y+1) : (y-1)+'/'+y; };
+async function loadLygos(){
+  const r=await api('get',{id:'_lygos'});
+  LG = r.ok ? r.t : {id:'_lygos', name:'Lygos', players:[], leagues:[]};
+  LG.leagues=LG.leagues||[];
+  if(!r.ok && !CONFIG.API_URL){ LG.leagues=demoLygos(); LG.version=1; const db=LocalDB.load(); db._lygos=JSON.parse(JSON.stringify(LG)); LocalDB.save(db); }   // bandomieji duomenys
+  return LG;
+}
+async function saveLygos(msg){ const r=await api('save',{t:LG}); if(r.ok){ LG=r.t; if(msg) toast(msg); route(); } else { toast(r.error); if(r.conflict) route(); } }
+function demoLygos(){
+  const T1=['Kauno „Smūgis“','VDU komanda','Žalgiris IT','Ping Pong Draugai'];
+  const teams=T1.map((n,i)=>({id:'dt'+i, name:n, captain:['Jonas Jonaitis','Rūta Rūtaitė','Petras Petraitis','Ona Onaitė'][i], email:'', phone:'',
+    players:[['Tomas Stremauskas','Paulius Raila','Justas Maciulevičius'],['Rasa Macevičiūtė','Pavelas Liulys','Česlovas Tarleckis'],['Egidijus Kadiša','Vytautas Jašinskas','Kęstas Dobilas'],['Arūnas Žiginskas','Audrius Kulbokas','Gintas Petrauskas']][i]}));
+  const empty=(id,name)=>({id, name, gender:'mixed', season:seasonOf(), rules:'', regOpen:true, stage:'I etapas', teams:[], matches:[]});
+  return [empty('dl2','Studentų lyga'), empty('dl3','Senjorų lyga'), empty('dl4','Šeimų lyga'), {id:'dl1', name:'Įmonių lyga', gender:'mixed', season:seasonOf(), rules:'', regOpen:true, stage:'I etapas', teams,
+    matches:[{id:'m1',date:'2027-01-15',a:'dt0',b:'dt1',r:'4:2',table:'1'},{id:'m2',date:'2027-01-15',a:'dt2',b:'dt3',r:'3:4',table:'2'},{id:'m3',date:'2027-02-12',a:'dt0',b:'dt2',r:'',table:'1'},{id:'m4',date:'2027-02-12',a:'dt1',b:'dt3',r:'',table:'2'}]}];
+}
+const lgTabs = (lg,on) => { const tb=[]; if(lg.regOpen) tb.push(['registracija','Registracija']); tb.push(['','Komandos'],['varzybos','Varžybos'],['lentele','Lentelė']);
+  if(isAdmin() && lg.regOpen) tb.splice(0,1);
+  return `<div class="tabs">${tb.map(([k,l])=>`<a href="#/lygos/${lg.id}/${k}" class="${k===on?'on':''}">${l}</a>`).join('')}</div>`; };
+async function renderLygos(){
+  app.innerHTML='<p class="empty">Kraunama…</p>'; await loadLygos();
+  const season=seasonOf(), adm=isAdmin();
+  const block=(g,title)=>{ const ls=LG.leagues.filter(l=>l.gender===g && l.season===season);
+    return `${title?`<h2 class="sec">${title}</h2>`:'<div style="height:8px"></div>'}${ls.length?`<table><thead><tr><th>Lyga</th><th class="num">Komandos</th><th>Nuostatai</th><th></th></tr></thead><tbody>
+    ${ls.map(l=>`<tr><td><a href="#/lygos/${l.id}${l.regOpen&&!adm?'/registracija':''}"><b>${esc(l.name)}</b></a></td><td class="num">${l.teams.length}</td>
+      <td>${l.rules?`<a href="${esc(l.rules)}" target="_blank" rel="noopener">Nuostatai</a>`:'<span class="mut">–</span>'}</td>
+      <td class="lgact">${l.regOpen?`<a href="#/lygos/${l.id}/registracija">Registracija</a>`:''}<a href="#/lygos/${l.id}/lentele">Lentelė</a><a href="#/lygos/${l.id}">Komandos</a><a href="#/lygos/${l.id}/varzybos">Varžybos</a></td></tr>`).join('')}
+    </tbody></table>`:'<p class="mut">Šį sezoną lygų nėra.</p>'}`; };
+  app.innerHTML=`<div class="band withtabs"><h1>Stalo teniso <em>lygos</em></h1>
+  <p class="sub">${season} sezonas. Komandų registracija, varžybos ir lentelės vienoje vietoje.</p>${topTabs('lygos')}</div>
+  ${adm?`<div class="addp"><button class="btn sm" onclick="document.getElementById('nlg').style.display='block'">+ Nauja lyga</button></div>
+  <form id="nlg" class="admin-box" style="display:none" onsubmit="event.preventDefault();newLyga(this)"><div class="kicker">Nauja lyga</div>
+    <div class="grid2"><div class="f"><label>Pavadinimas</label><input name="name" required></div>
+    <div class="f"><label>Kam</label><select name="gender"><option value="mixed">Visiems</option><option value="male">Vyrai</option><option value="female">Moterys</option></select></div>
+    <div class="f"><label>Sezonas</label><input name="season" value="${season}"></div>
+    <div class="f"><label>Nuostatų nuoroda</label><input name="rules" placeholder="https://…"></div></div>
+    <div class="toolbar"><button class="btn sm">Sukurti</button><button class="btn sm ghost" type="button" onclick="this.form.style.display='none'">Atšaukti</button></div></form>`:''}
+  ${['mixed','male','female'].some(g=>LG.leagues.some(l=>l.gender===g&&l.season===season)) ? ['mixed','male','female'].filter(g=>LG.leagues.some(l=>l.gender===g&&l.season===season)).map(g=>block(g,{mixed:'',male:'Vyrai',female:'Moterys'}[g])).join('') : '<p class="empty">Šį sezoną lygų dar nėra.</p>'}`;
+}
+async function newLyga(f){
+  LG.leagues.push({id:'l'+uid(), name:f.name.value.trim(), gender:f.gender.value, season:f.season.value.trim()||seasonOf(), rules:f.rules.value.trim(), regOpen:true, stage:'I etapas', teams:[], matches:[]});
+  await saveLygos('Lyga sukurta');
+}
+const lgTeam = (lg,id) => lg.teams.find(t=>t.id===id) || {name:'?'};
+function lgStandings(lg){
+  const S=Object.fromEntries(lg.teams.map(t=>[t.id,{t, p:0,w:0,l:0,f:0,a:0,pts:0}]));
+  lg.matches.forEach(m=>{ if(!m.r||!S[m.a]||!S[m.b]) return; const [x,y]=m.r.split(':').map(Number); if(isNaN(x)||isNaN(y)) return;
+    const A=S[m.a],B=S[m.b]; A.p++;B.p++; A.f+=x;A.a+=y;B.f+=y;B.a+=x;
+    if(x>y){A.w++;B.l++;A.pts+=2;B.pts+=1;} else if(y>x){B.w++;A.l++;B.pts+=2;A.pts+=1;} });
+  return Object.values(S).sort((p,q)=>q.pts-p.pts||(q.f-q.a)-(p.f-p.a)||q.f-p.f||p.t.name.localeCompare(q.t.name));
+}
+async function renderLyga(id, tab){
+  app.innerHTML='<p class="empty">Kraunama…</p>'; await Promise.all([loadLygos(), loadRatings()]);
+  const lg=LG.leagues.find(l=>l.id===id); if(!lg){ app.innerHTML='<p class="empty">Lyga nerasta.</p>'; return; }
+  if(tab==='registracija' && (!lg.regOpen || isAdmin())) tab='';
+  const adm=isAdmin(), f=n=>String(n).replace('.',',');
+  const head=`<div class="band withtabs"><div class="kicker">${esc(lg.season)} sezonas${lg.gender==='female'?' · Moterys':lg.gender==='male'?' · Vyrai':''}</div><h1>${esc(lg.name)}</h1>
+    <div class="meta"><span>${lg.teams.length} komand${lg.teams.length===1?'a':'os'}</span>${lg.rules?` · <a href="${esc(lg.rules)}" target="_blank" rel="noopener">Nuostatai</a>`:''}</div>${lgTabs(lg,tab)}</div>`;
+  const admBox = adm ? `<div class="admin-box"><div class="kicker">Organizatoriui</div><div class="toolbar ctl">
+    <button class="btn sm ghost" onclick="lgToggleReg('${lg.id}')">${lg.regOpen?'Užbaigti registraciją':'Atidaryti registraciją'}</button>
+    <button class="btn sm ghost" onclick="lgEditRules('${lg.id}')">Nuostatų nuoroda</button>
+    <button class="btn sm dark" onclick="lgDelete('${lg.id}')">Ištrinti lygą</button></div></div>` : '';
+  let body='';
+  if(tab==='registracija'){
+    body=`<form id="lgreg" class="grid2" style="max-width:820px" onsubmit="event.preventDefault();lgRegister('${lg.id}',this)">
+      <div class="f"><label>Komandos pavadinimas</label><input name="name" required></div>
+      <div class="f"><label>Komandos vadovas</label><input name="captain" required oninput="capWords(this)" autocapitalize="words"></div>
+      <div class="f"><label>Vadovo el. paštas</label><input name="email" type="email"></div>
+      <div class="f"><label>Vadovo telefonas</label><input name="phone"></div>
+      <div class="f" style="grid-column:1/-1"><label>Komentaras (rekvizitai sąskaitai faktūrai)</label><textarea name="comment" rows="2"></textarea></div>
+      <div class="f" style="grid-column:1/-1"><label>Žaidėjai</label><div id="lgpl">${[0,1,2,3].map(()=>lgPlayerRow()).join('')}</div>
+        <button class="btn sm ghost" type="button" onclick="document.getElementById('lgpl').insertAdjacentHTML('beforeend',lgPlayerRow())">+ Žaidėjas</button></div>
+      <div style="grid-column:1/-1"><button class="btn">Registruoti komandą</button></div></form>
+      <p class="mut" style="font-size:12.5px;margin-top:14px">Kontaktai viešai nerodomi, juos mato tik organizatorius. Žaidėjų reitingas imamas iš LSTA reitingo.</p>`;
+  } else if(tab==='varzybos'){
+    const opts=sel=>lg.teams.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
+    body=`${adm&&lg.teams.length>1?`<form class="toolbar ctl" style="margin-bottom:18px" onsubmit="event.preventDefault();lgAddMatch('${lg.id}',this)">
+      <input name="date" type="date" required style="width:auto"><select name="a" class="sc">${opts()}</select><span class="mut">–</span><select name="b" class="sc">${opts(lg.teams[1].id)}</select>
+      <input name="table" placeholder="Stalas" style="width:80px"><button class="btn sm">+ Pridėti varžybas</button></form>`:''}
+    ${lg.matches.length?`<table><thead><tr><th>Data</th><th>Komanda 1</th><th class="num">Rezultatas</th><th>Komanda 2</th><th class="num">Stalas</th>${adm?'<th></th>':''}</tr></thead><tbody>
+    ${[...lg.matches].sort((x,y)=>x.date.localeCompare(y.date)).map(m=>{ const [x,y]=(m.r||'').split(':').map(Number);
+      return `<tr><td class="mut">${esc(m.date)}</td><td${x>y?' style="font-weight:600"':''}>${esc(lgTeam(lg,m.a).name)}</td>
+      <td class="num">${adm?`<input value="${esc(m.r||'')}" placeholder="–" style="width:64px;text-align:center" onchange="lgSetRes('${lg.id}','${m.id}',this.value)">`:(m.r?`<b>${esc(m.r)}</b>`:'<span class="mut">–</span>')}</td>
+      <td${y>x?' style="font-weight:600"':''}>${esc(lgTeam(lg,m.b).name)}</td><td class="num mut">${esc(m.table||'')}</td>
+      ${adm?`<td><button class="btn sm ghost" onclick="lgDelMatch('${lg.id}','${m.id}')">Šalinti</button></td>`:''}</tr>`; }).join('')}</tbody></table>`:'<p class="empty">Varžybų dar nėra.</p>'}`;
+  } else if(tab==='lentele'){
+    const st=lgStandings(lg);
+    body=`<div class="gtitle">${esc(lg.stage||'I etapas')}</div>${st.length?`<table><thead><tr><th class="num">Vieta</th><th>Komanda</th><th class="num hide-m">Sužaista</th><th class="num">Perg.</th><th class="num">Pral.</th><th class="num hide-m">Santykis</th><th class="num">Taškai</th></tr></thead><tbody>
+    ${st.map((x,i)=>`<tr><td class="num" style="font-weight:600;color:${i<3&&x.p?'var(--pink)':'inherit'}">${i+1}</td><td><b>${esc(x.t.name)}</b></td><td class="num hide-m">${x.p}</td><td class="num">${x.w}</td><td class="num">${x.l}</td><td class="num mut hide-m">${x.f}:${x.a}</td><td class="num"><b>${x.pts}</b></td></tr>`).join('')}
+    </tbody></table><p class="mut" style="font-size:12.5px;margin-top:12px">Už pergalę 2 taškai, už pralaimėjimą 1 taškas. Esant vienodiems taškams lemia laimėtų ir pralaimėtų partijų skirtumas.</p>`:'<p class="empty">Komandų dar nėra.</p>'}`;
+  } else {
+    body=lg.teams.length?`<table><thead><tr><th class="num">Nr</th><th>Komanda</th><th>Žaidėjai</th>${adm?'<th>Vadovas ir kontaktai</th><th></th>':''}</tr></thead><tbody>
+    ${lg.teams.map((t,i)=>`<tr><td class="num mut">${i+1}</td><td><b>${esc(t.name)}</b></td>
+      <td style="font-size:13px">${t.players.map(n=>{ const r=findRating(n,'male'), r2f=findRating(n,'female'); const v=r.found?r:r2f.found?r2f:null; return esc(n)+(v?` <span class="mut">(${f(v.points)})</span>`:''); }).join(', ')}</td>
+      ${adm?`<td style="font-size:13px">${esc(t.captain||'')}${t.phone?'<br>'+esc(t.phone):''}${t.email?'<br>'+esc(t.email):''}${t.comment?`<br><span class="mut">${esc(t.comment)}</span>`:''}</td><td><button class="btn sm ghost" onclick="lgDelTeam('${lg.id}','${t.id}')">Šalinti</button></td>`:''}</tr>`).join('')}
+    </tbody></table>`:'<p class="empty">Komandų dar nėra.</p>';
+  }
+  app.innerHTML=head+admBox+body;
+}
+const lgPlayerRow = () => `<input class="lgp" placeholder="Vardas Pavardė" oninput="capWords(this)" autocapitalize="words" style="margin-bottom:8px">`;
+const lgFind = id => LG.leagues.find(l=>l.id===id);
+async function lgRegister(id, f){
+  const players=[...f.querySelectorAll('.lgp')].map(i=>niceName(i.value)).filter(Boolean);
+  if(players.length<2){ toast('Įrašykite bent du žaidėjus'); return; }
+  const team={name:f.name.value.trim(), captain:niceName(f.captain.value), email:f.email.value.trim(), phone:f.phone.value.trim(), comment:f.comment.value.trim(), players};
+  const r=await api('lteam',{league:id, team});
+  if(!r.ok){ toast(r.error); return; }
+  toast('Komanda užregistruota'); location.hash='#/lygos/'+id;
+}
+async function lgToggleReg(id){ const l=lgFind(id); l.regOpen=!l.regOpen; await saveLygos(l.regOpen?'Registracija atidaryta':'Registracija užbaigta'); }
+async function lgEditRules(id){ const l=lgFind(id); const v=prompt('Nuostatų nuoroda:', l.rules||''); if(v===null) return; l.rules=v.trim(); await saveLygos('Išsaugota'); }
+async function lgDelete(id){ if(!confirm('Ištrinti lygą su visomis komandomis ir varžybų rezultatais?')) return; LG.leagues=LG.leagues.filter(l=>l.id!==id); const r=await api('save',{t:LG}); if(r.ok){ LG=r.t; location.hash='#/lygos'; } }
+async function lgDelTeam(id,tid){ const l=lgFind(id); if(!confirm('Šalinti komandą?')) return; l.teams=l.teams.filter(t=>t.id!==tid); l.matches=l.matches.filter(m=>m.a!==tid&&m.b!==tid); await saveLygos('Komanda pašalinta'); }
+async function lgAddMatch(id,f){ const l=lgFind(id); if(f.a.value===f.b.value){ toast('Pasirinkite dvi skirtingas komandas'); return; } l.matches.push({id:uid(), date:f.date.value, a:f.a.value, b:f.b.value, table:f.table.value.trim(), r:''}); await saveLygos('Varžybos pridėtos'); }
+async function lgDelMatch(id,mid){ const l=lgFind(id); l.matches=l.matches.filter(m=>m.id!==mid); await saveLygos('Varžybos pašalintos'); }
+async function lgSetRes(id,mid,v){ v=v.replace(/[^\d:]/g,'').replace(/^(\d+)(\d)$/,'$1:$2'); if(v && !/^\d+:\d+$/.test(v)){ toast('Rezultatą rašykite taip: 4:2'); return; } lgFind(id).matches.find(m=>m.id===mid).r=v; await saveLygos('Rezultatas išsaugotas'); }
 async function renderList(){
   app.innerHTML='<p class="empty">Kraunama…</p>';
   const r=await api('list');
   const items=r.items||[];
   window._listItems=Object.fromEntries(items.map(t=>[t.id,t]));
-  app.innerHTML=`<div class="band"><h1>Stalo teniso <em>turnyrai</em></h1>
-  <p class="sub">Registracija, pogrupiai ir rezultatai vienoje vietoje.</p></div>
+  app.innerHTML=`<div class="band withtabs"><h1>Stalo teniso <em>turnyrai</em></h1>
+  <p class="sub">Registracija, pogrupiai ir rezultatai vienoje vietoje.</p>${topTabs('turnyrai')}</div>
   ${!r.ok?`<div class="note">${esc(r.error)}</div>`:''}
-  ${items.length?`<table><thead><tr><th>Data</th><th>Turnyras</th><th class="num">Dalyviai</th><th style="text-align:center">Būsena</th><th class="hide-m">Nuostatai</th><th class="hide-m"></th></tr></thead><tbody>
+  ${items.length?`<table><thead><tr><th>Data</th><th>Turnyras</th><th class="num hide-m">Dalyviai</th><th style="text-align:center">Būsena</th><th class="hide-m">Nuostatai</th><th class="hide-m"></th></tr></thead><tbody>
   ${items.map(t=>`<tr class="click" onclick="location.hash='#/t/${t.id}'">
     <td style="white-space:nowrap">${esc(fmtDate(t.date))}</td>
     <td><b>${esc(t.name)}</b><div class="mut" style="font-size:13px">${esc(GENDER[t.gender]||'')}${t.time?' · '+esc(t.time):''}${shareButton(t.id,'green')}</div></td>
-    <td class="num">${t.count}${t.max?' / '+t.max:''}</td>
+    <td class="num hide-m">${t.count}${t.max?' / '+t.max:''}</td>
     <td style="text-align:center"><span class="badge ${t.status==='registracija'?'reg':t.status==='vyksta'?'live':''}">${STATUS[t.status]||''}</span></td>
     <td class="hide-m">${t.rules?`<a href="${esc(t.rules)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Nuostatai</a>`:'<span class="mut">–</span>'}</td>
     <td class="r hide-m">${t.status==='registracija'?`<a class="btn sm" href="#/t/${t.id}/registracija" onclick="event.stopPropagation()">Registruotis</a>`:''}</td>
@@ -516,7 +702,7 @@ async function doLogin(e){
 /* ================== TURNYRO KŪRIMAS / REDAGAVIMAS ================== */
 async function renderEdit(id){
   if(!isAdmin()){location.hash='#/prisijungti';return}
-  let t={id:uid()+uid(), name:'', date:new Date().toISOString().slice(0,10), time:'18:00', place:'', address:'', gender:'bendras', maxPlayers:16, minRank:'', system:'groups', bestOf:3, coef:1, rulesUrl:'', about:'', status:'registracija', carryOver:true, players:[], version:0};
+  let t={id:uid()+uid(), name:'', date:new Date().toISOString().slice(0,10), time:'18:00', place:'', address:'', gender:'bendras', maxPlayers:16, minRank:'', ratingPts:true, system:'groups', bestOf:3, coef:1, rulesUrl:'', about:'', status:'registracija', carryOver:true, players:[], version:0};
   if(id){ const r=await api('get',{id}); if(!r.ok){app.innerHTML=esc(r.error);return} t=r.t; }
   window._edit=t;
   const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
@@ -603,9 +789,9 @@ let T=null;
 async function renderTournament(id, tab){
   if(!T || T.id!==id || !tab) { app.innerHTML='<p class="empty">Kraunama…</p>'; }
   if(tab==='redaguoti') return renderEdit(id);
-  const [r] = await Promise.all([api('get',{id}), loadRatings()]);
+  const [r] = await Promise.all([api('get',{id}), loadRatings(), loadRDoc(true)]);
   if(!r.ok){app.innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
-  T=r.t; T.players=T.players||[];
+  T=r.t; T.players=T.players||[]; if(T.rtype==='vietinis') await loadAll(true); applyStartRatings(T); fixTokens(T); ensureLstaSnap();
   const hasGroups=T.system==='groups' && T.groups && T.groups.length;
   const regOpen=T.status==='registracija' && !isAdmin();   // organizatoriui registracijos skilties nereikia
   if(tab==='' || (tab==='registracija' && !regOpen)) tab = regOpen ? 'registracija' : 'zaidejai';
@@ -638,7 +824,7 @@ async function saveT(msg){
   if(!r.ok){ toast(r.error); if(r.conflict) route(); return false; }
   T=r.t; if(msg) toast(msg); route(); return true;
 }
-const pname = (id) => id===null ? '<span class="x">X</span>' : esc((T.players.find(p=>p.id===id)||{name:'?'}).name);
+const pname = (id) => id===null ? '<span class="x">X</span>' : isTok(id) ? `<span class="mut tok">${tokLabel(id)}</span>` : esc((T.players.find(p=>p.id===id)||{name:'?'}).name);
 
 /* --- Žaidėjai --- */
 function viewPlayers(){
@@ -649,13 +835,13 @@ function viewPlayers(){
   <form class="toolbar addp" id="addf" onsubmit="addPlayer(event)" ${window._addOpen?'':'hidden'}>
     <span class="sgw" style="display:inline-block;min-width:260px"><input name="name" id="aname" placeholder="Vardas Pavardė" required autocomplete="off" autocapitalize="words" oninput="capWords(this)"></span>
     <select name="gender"><option value="male">Vyras</option><option value="female">Moteris</option></select>
-    <input name="rating" id="arating" type="number" min="1" placeholder="Reitingas" style="width:120px" oninput="this.dataset.manual=this.value?'1':''">
+    <input name="rating" id="arating" type="number" min="1" placeholder="Taškai" style="width:120px" oninput="this.dataset.manual=this.value?'1':''">
     <button class="btn sm plusbtn" title="Pridėti" aria-label="Pridėti">+</button>
     <button class="btn sm ghost" type="button" onclick="toggleAdd(false)">Atšaukti</button>
   </form>`;
   if(!ps.length) return h+'<p class="empty">Dar niekas neužsiregistravo.</p>';
   h+=`<table><thead><tr><th class="num">#</th><th class="num">Reit.</th><th>Vardas Pavardė</th><th class="hide-m">Turnyras</th><th class="hide-m">Data</th>${adm?'<th class="hide-m">Kontaktai</th><th></th>':''}</tr></thead><tbody>
-  ${ps.map((p,i)=>`<tr><td class="num mut">${i+1}</td><td class="num">${adm?`<input style="width:74px;padding:4px 6px" type="number" value="${p.rating}" onchange="setRating('${p.id}',this.value)">`:p.rating}</td><td><b>${esc(p.name)}</b></td><td class="hide-m mut">${esc(T.name)}</td><td class="hide-m mut" style="white-space:nowrap">${esc(T.date)}</td>
+  ${ps.map((p,i)=>`<tr><td class="num mut">${i+1}</td><td class="num">${adm?`<input class="rinp" style="width:84px;padding:4px 6px" type="number" step="0.5" value="${p.rating}" onchange="setRating('${p.id}',this.value)">`:p.rating}</td><td><b>${esc(p.name)}</b></td><td class="hide-m mut">${esc(T.name)}</td><td class="hide-m mut" style="white-space:nowrap">${esc(T.date)}</td>
   ${adm?`<td class="hide-m mut" style="font-size:13px">${esc(p.contact)}</td><td class="r"><button class="btn sm danger" onclick="removePlayer('${p.id}')">Šalinti</button></td>`:''}</tr>`).join('')}
   </tbody></table>`;
   return h;
@@ -672,18 +858,18 @@ function adminPanel(){
     ${T.system==='groups' ? `<label style="margin:0">Pogrupių skaičius</label><input id="ng" class="sc" type="number" min="1" value="${suggestGroups(T.players.length)}" style="width:64px">` : ''}
     <select class="sc" title="Partija žaidžiama" onchange="setBestOf(this.value)">${[1,2,3,4,5].map(n=>`<option value="${n}" ${bestOf()===n?'selected':''}>${setsLabel(n)}</option>`).join('')}</select>
     <label style="margin:0">Koeficientas</label><input class="sc" type="text" inputmode="decimal" value="${String(coefOf()).replace('.',',')}" style="width:70px" title="Reitingo skaičiavimo koeficientas" onchange="setCoef(this.value)">
-    <button class="btn sm ghost" type="button" onclick="document.getElementById('lrfile').click()">Vietinis reitingas</button>
+    <select class="sc" title="Kuriuo reitingu žaidžiama" onchange="setRtype(this.value)"><option value="lsta" ${T.rtype!=='vietinis'?'selected':''}>LSTA reitingas</option><option value="vietinis" ${T.rtype==='vietinis'?'selected':''}>Vietinis reitingas</option></select>
     ${T.system==='groups'
       ? `<button class="btn sm" onclick="genGroups()">${started?'Sudaryti iš naujo':'Sudaryti pogrupius'}</button>`
       : `<button class="btn sm" onclick="genBracket()">${started?'Sudaryti lentelę iš naujo':'Sudaryti lentelę'}</button>`}
-    <input type="file" id="lrfile" hidden accept="image/*,application/pdf,.csv,.txt,.xlsx,.xls" onchange="onLocalFile(this)">
   </div>
   <p class="mut" style="font-size:13px;margin:0">${T.system==='groups' ? 'Paskirstoma „gyvatėle“ pagal reitingą. 1 pogrupis = visi su visais.' : 'Stipriausi išdėstomi pagal reitingą, trūkstamos vietos (X) atitenka jiems.'}</p>
   </div></div>`;
 }
 const suggestGroups = n => Math.max(1, Math.round(n/4));
-async function setRating(id,v){T.players.find(p=>p.id===id).rating=+v||CONFIG.NO_RATING; await saveT('Reitingas pakeistas')}
+async function setRating(id,v){T.players.find(p=>p.id===id).manual=true; T.players.find(p=>p.id===id).rating=+String(v).replace(',','.')||0; await saveT('Reitingas pakeistas')}
 async function removePlayer(id){ if(!confirm('Pašalinti žaidėją?')) return; T.players=T.players.filter(p=>p.id!==id); await saveT('Pašalinta')}
+async function setRtype(v){ T.rtype=v; T.players.forEach(p=>delete p.manual); await saveT(v==='vietinis'?'Žaidžiama vietiniu reitingu':'Žaidžiama LSTA reitingu'); }
 async function setCoef(v){ const n=parseFloat(String(v).replace(',','.')); T.coef = n>=0 ? n : 1; await saveT('Koeficientas: '+T.coef); }
 async function setBestOf(v){ T.bestOf=+v; T.bestOf=bestOf(); await saveT('Pakeista: '+setsLabel(T.bestOf).toLowerCase()); }
 async function setSystem(sel){
@@ -697,11 +883,11 @@ async function addPlayer(e){
   e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
   const name=niceName(f.name);
   if(T.players.some(p=>norm(p.name)===norm(name))){toast('Toks žaidėjas jau yra');return}
-  const rr=findRating(name,f.gender); const own=+f.rating>0;
-  const rating= own ? +f.rating : rr.rating;
+  const rr=findRating(name,f.gender); const own=+String(f.rating).replace(',','.')>0;
+  const rating= own ? +String(f.rating).replace(',','.') : rr.rating;
   T.players.push({id:uid(),name,gender:f.gender,contact:'',rating,points: rr.found?rr.points:null,at:new Date().toISOString()});
   window._addOpen=true;
-  await saveT(own||rr.found ? 'Pridėta, reitingas '+rating : 'Pridėta, reitinge nerasta: 7777');
+  await saveT(own||rr.found ? 'Pridėta, reitingas '+rating : 'Pridėta, LSTA reitinge nerasta: 0 taškų');
 }
 function toggleAdd(on){
   window._addOpen=on; const f=document.getElementById('addf'); if(!f) return;
@@ -778,8 +964,8 @@ function initRegister(){
     document.getElementById('rhint').textContent='Vardas, pavardė ir reitingas bus rodomi dalyvių sąraše.';
     if(!g || name.trim().split(/\s+/).length<2){info.innerHTML='Reitingas bus paimtas iš LSTA Lietuvos reitingo.';return}
     const rr=findRating(name,g);
-    const lim = T.minRank && rr.rating < T.minRank ? ` <span style="color:#c0392b">Šiame turnyre gali žaisti tik nuo ${T.minRank} vietos.</span>` : '';
-    info.innerHTML = (rr.found ? `Reitingas: <b>${rr.rating}</b> vieta${rr.many?' (rasti keli tokie žaidėjai, imta aukščiausia vieta)':''}` : `LSTA reitinge nerasta, bus skirta <b>${CONFIG.NO_RATING}</b>.`) + lim;
+    const lim = T.minRank && rr.found && rr.place < T.minRank ? ` <span style="color:#c0392b">Šiame turnyre gali žaisti tik nuo ${T.minRank} vietos.</span>` : '';
+    info.innerHTML = (rr.found ? `Reitingas: <b>${String(rr.rating).replace('.',',')}</b> taško (LSTA ${rr.place} vieta)${rr.many?' – rasti keli tokie žaidėjai, imtas aukščiausias':''}` : `LSTA reitinge nerasta, reitingas bus <b>0</b>.`) + lim;
   };
   f.contact.addEventListener('input',()=>delete f.contact.dataset.auto);
   f.addEventListener('input',upd); f.addEventListener('change',upd); upd();
@@ -800,14 +986,14 @@ function initAdminSuggest(){
   const allowed=T.gender==='vyrai'?['male']:T.gender==='moterys'?['female']:['male','female'];
   if(T.gender==='moterys') sel.value='female';
   const rin=document.getElementById('arating');
-  const fill=()=>{ if(rin.dataset.manual) return; const r=findRating(niceName(inp.value),sel.value); rin.value= r.found ? r.rating : ''; rin.placeholder= inp.value.trim() && !r.found ? 'Reitingas (7777)' : 'Reitingas'; };
+  const fill=()=>{ if(rin.dataset.manual) return; const r=findRating(niceName(inp.value),sel.value); rin.value= r.found ? r.rating : ''; rin.placeholder= inp.value.trim() && !r.found ? 'Taškai (0)' : 'Taškai'; };
   sel.addEventListener('change',fill); inp.addEventListener('input',fill);
   if(window._addOpen) inp.focus();
   const pick=(v,g)=>{inp.value=v; sel.value=g; box.hidden=true; fill(); inp.focus();};
   inp.addEventListener('input',()=>{
     const q=norm(inp.value); if(q.length<2){box.hidden=true;return}
     const taken=new Set(T.players.map(p=>norm(p.name)));
-    const hits=allowed.flatMap(g=>RATINGS[g].filter(p=>norm(p[0]+' '+p[1]).startsWith(q)||norm(p[1]+' '+p[0]).startsWith(q)).slice(0,8).map(p=>({n:p[0]+' '+p[1],g,r:p[2]}))).filter(h=>!taken.has(norm(h.n))).slice(0,8);
+    const hits=allowed.flatMap(g=>RATINGS[g].filter(p=>norm(p[0]+' '+p[1]).startsWith(q)||norm(p[1]+' '+p[0]).startsWith(q)).slice(0,8).map(p=>({n:p[0]+' '+p[1],g,r:String(p[3]||0).replace('.',',')+' tšk.'}))).filter(h=>!taken.has(norm(h.n))).slice(0,8);
     if(!hits.length){box.hidden=true;return}
     box.innerHTML=hits.map(h=>`<div class="si" data-v="${esc(h.n)}" data-g="${h.g}">${esc(h.n)}<span>${h.r} · ${h.g==='female'?'moteris':'vyras'}</span></div>`).join('');
     box.querySelectorAll('.si').forEach(el=>el.addEventListener('mousedown',e=>{e.preventDefault(); pick(el.dataset.v,el.dataset.g)}));
@@ -899,31 +1085,63 @@ async function movePlayer(from, id, to){
   await saveT('Perkelta į '+(to+1)+' pogrupį');
 }
 function rrBlock(title, ids, matches, ctx, placeOffset=0){
-  const P=pmap(T); const order=rankIds(ids, matches, P); const S=stats(ids,matches);
+  const gi = ctx[0]==='g' ? +ctx.slice(1) : -1;
+  const P=pmap(T); const order= gi>=0 ? groupOrder(T.groups[gi], P) : rankIds(ids, matches, P); const S=stats(ids,matches);
   const place=Object.fromEntries(order.map((id,i)=>[id,i+1+placeOffset]));
   const done=matches.length && matches.every(m=>m.r);
-  const gi = ctx[0]==='g' ? +ctx.slice(1) : -1;
+  const posCell = (id,i) => (isAdmin() && gi>=0)
+    ? `<select class="mvsel plsel" title="Pakeisti eilės numerį" onchange="swapPos(${gi},'${id}',this.value-1)">${ids.map((_,k)=>`<option value="${k+1}" ${k===i?'selected':''}>${k+1}</option>`).join('')}</select>`
+    : i+1;
   const mv = id => (isAdmin() && gi>=0 && T.groups.length>1)
-    ? `<select class="mvsel" title="Perkelti į kitą pogrupį" onchange="movePlayer(${gi},'${id}',+this.value)">${T.groups.map((g,j)=>`<option value="${j}" ${j===gi?'selected':''}>${j+1}</option>`).join('')}</select>` : '';
+    ? `<select class="mvsel" title="Perkelti į kitą pogrupį" onchange="movePlayer(${gi},'${id}',+this.value)">${T.groups.map((g,j)=>`<option value="${j}" ${j===gi?'selected':''}>${j+1} pogrupis</option>`).join('')}</select>` : '';
+  const hasMv = isAdmin() && gi>=0 && T.groups.length>1;
   const cell=(a,b)=>{const m=matches.find(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)); if(!m||!m.r) return ''; const r=m.a===a?m.r:flip(m.r); const p=parseRes({r}); return p.wo?`${p.a}:${p.b}<sup class="mut">bž</sup>`:`${p.a}:${p.b}`};
-  return `<div><div class="gtitle">${esc(title)}</div>
-  <table class="cross"><thead><tr><th class="num">#</th><th class="nm">Žaidėjas</th>${ids.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>T</th><th>V</th></tr></thead><tbody>
-  ${ids.map((a,i)=>`<tr><td class="num mut">${i+1}</td><td class="nm">${pname(a)}${mv(a)}</td>${ids.map(b=>a===b?'<td class="x">#</td>':`<td>${cell(a,b)}</td>`).join('')}<td class="pts">${S[a].pts}</td><td class="pl">${S[a].played||done?place[a]:''}</td></tr>`).join('')}
+  return `<div>
+  <table class="cross"><thead><tr><th class="nm gth" colspan="2">${esc(title)}</th>${ids.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>T</th><th class="plh">V</th>${hasMv?'<th class="mvh">Perkelti</th>':''}</tr></thead><tbody>
+  ${ids.map((a,i)=>`<tr><td class="num mut">${posCell(a,i)}</td><td class="nm">${pname(a)}</td>${ids.map(b=>a===b?'<td class="x">#</td>':`<td>${cell(a,b)}</td>`).join('')}<td class="pts">${S[a].pts}</td><td class="pl">${S[a].played||done?place[a]:''}</td>${hasMv?`<td class="mvc">${mv(a)}</td>`:''}</tr>`).join('')}
   </tbody></table>
-  ${matches.length && isAdmin()?`<div class="mbox"><table class="matches"><thead><tr><th class="num">#</th><th>Žaidėjas 1</th><th>Žaidėjas 2</th><th class="r">Rez.</th></tr></thead><tbody>${matches.map((m,i)=>matchRow(m,i,ctx)).join('')}</tbody></table></div>`:''}</div>`;
+  ${matches.length && isAdmin()?`<div class="mbox"><table class="matches"><thead><tr><th class="num"></th><th>Žaidėjas 1</th><th>Žaidėjas 2</th><th class="r">Rez.</th></tr></thead><tbody>${matches.map((m,i)=>matchRow(m,i,ctx)).join('')}</tbody></table></div>`:''}</div>`;
 }
 function matchRow(m,i,ctx){
   const p=parseRes(m); const wa=p&&p.a>p.b, wb=p&&p.b>p.a;
-  const res = isAdmin() ? scoreSelect(m.r, `setScore('${ctx}','${m.id}',this.value)`) : `<span class="res">${p?`${p.a}:${p.b}${p.wo?' <span class="mut">bž</span>':''}`:'<span class="mut">–</span>'}</span>`;
+  const res = (isTok(m.a)||isTok(m.b)) ? '<span class="mut">laukiama</span>' : isAdmin() ? scoreSelect(m.r, `setScore('${ctx}','${m.id}',this.value)`) : `<span class="res">${p?`${p.a}:${p.b}${p.wo?' <span class="mut">bž</span>':''}`:'<span class="mut">–</span>'}</span>`;
   return `<tr class="${p?'done':''}"><td class="num mut">${i+1}</td><td class="${wa?'w':''}">${pname(m.a)}</td><td class="${wb?'w':''}">${pname(m.b)}</td><td class="r">${m.carried?'<span class="mut" title="Rezultatas perkeltas iš pogrupio" style="font-size:11px;margin-right:8px;white-space:nowrap">iš pogrupio</span>':''}${res}</td></tr>`;
 }
-function scoreSelect(v, on){
+function scoreSelect(v, on, a, b){
   const W=bestOf(), o=[['','–']];
   for(let k=0;k<W;k++) o.push([W+':'+k]);
-  for(let k=W-1;k>=0;k--) o.push([k+':'+W]);
-  o.push(['w2',W+':0 bž'],['w1','0:'+W+' bž']);
-  return `<select class="sc" onchange="${on}">${o.map(([k,l])=>`<option value="${k}" ${k===(v||'')?'selected':''}>${l||k}</option>`).join('')}</select>`;
+  for(let k=0;k<W;k++) o.push([k+':'+W]);
+  // mediyje / lentelėje – viena „Be žaidimo“ eilutė (toliau eina viršutinis žaidėjas)
+  if(a!=null && b!=null){ o.push(['w2','b/ž']); if(v==='w1') o.push(['w1','b/ž ↓']); }
+  else o.push(['w2',W+':0 bž'],['w1','0:'+W+' bž']);
+  // atidarius sąrašą prie rezultato rodomi žaidėjų vardai: „Pavelas 1:2 Paulius“
+  const fn=id=>{ const p=T.players.find(x=>x.id===id); return p ? p.name : ''; };
+  const na=a!=null?fn(a):'', nb=b!=null?fn(b):'';
+  const names = na&&nb ? ` data-a="${esc(na)}" data-b="${esc(nb)}" onmousedown="scoreMenu(event,this)"` : '';
+  return `<select class="sc ${v==='w1'||v==='w2'?'wo':''}" onchange="scoreShort(this);${on}"${names}>${o.map(([k,l])=>`<option value="${k}" data-s="${l||k}" ${k===(v||'')?'selected':''}>${l||k}</option>`).join('')}</select>`;
 }
+// laimėtojas visada rašomas pirmas: „Pavelas 2:1 Paulius“, „Paulius 2:0 Pavelas“
+function scoreLong(sel){ if(!sel.dataset.a) return; const A=sel.dataset.a, B=sel.dataset.b;
+  [...sel.options].forEach(o=>{ const v=o.value; if(!v) return;
+    if(v==='w2'||v==='w1'){ o.text='Be žaidimo'; return; }
+    const [x,y]=v.split(':').map(Number); o.text = x>y ? `${A} ${x}:${y} ${B}` : `${B} ${y}:${x} ${A}`; }); }
+// savas išskleidžiamas sąrašas: vardai pavardės, rezultatas paryškintas
+function scoreMenu(e, sel){
+  e.preventDefault(); sel.focus();
+  const old=document.getElementById('scmenu'); if(old){ old.remove(); if(old.dataset.for===sel.dataset.uid) return; }
+  if(!sel.dataset.uid) sel.dataset.uid='s'+Math.random().toString(36).slice(2);
+  const A=esc(sel.dataset.a), B=esc(sel.dataset.b);
+  const lab=v=>{ if(!v) return '<span class="mut">– išvalyti</span>'; if(v==='w2'||v==='w1') return 'Be žaidimo';
+    const [x,y]=v.split(':').map(Number); return x>y ? `${A} <b>${x}:${y}</b> ${B}` : `${B} <b>${y}:${x}</b> ${A}`; };
+  const m=document.createElement('div'); m.id='scmenu'; m.className='scmenu'; m.dataset.for=sel.dataset.uid;
+  m.innerHTML=[...sel.options].map(o=>`<div class="si ${o.value===sel.value&&(o.value==='w1'||o.value==='w2')?'on':''}" data-v="${o.value}">${lab(o.value)}</div>`).join('');
+  document.body.appendChild(m);
+  const r=sel.getBoundingClientRect(); m.style.top=(r.bottom+scrollY+2)+'px';
+  m.style.left=Math.max(8, Math.min(r.left+scrollX, scrollX+innerWidth-m.offsetWidth-8))+'px';
+  m.querySelectorAll('.si').forEach(el=>el.addEventListener('mousedown',ev=>{ ev.preventDefault(); m.remove(); if(sel.value!==el.dataset.v){ sel.value=el.dataset.v; sel.dispatchEvent(new Event('change')); } }));
+  setTimeout(()=>document.addEventListener('mousedown',function off(ev){ if(!m.contains(ev.target)){ m.remove(); document.removeEventListener('mousedown',off); } }),0);
+}
+function scoreShort(sel){ [...sel.options].forEach(o=>o.text=o.dataset.s); }
 function viewGroups(){
   let h='';
   if(isAdmin()){
@@ -934,15 +1152,24 @@ function viewGroups(){
       <select id="ffmt" class="sc" style="width:auto" onchange="document.getElementById('carryl').style.display=this.value==='rr'?'':'none'"><option value="tree" ${(T.finalsFormat||'tree')==='tree'?'selected':''}>Finalai medžiu</option><option value="rr" ${T.finalsFormat==='rr'?'selected':''}>Finalai visi su visais</option></select>
       <label id="carryl" style="margin:0;${(T.finalsFormat||'tree')==='tree'?'display:none':''}"><input type="checkbox" id="carry" ${T.carryOver!==false?'checked':''} style="width:auto;vertical-align:middle"> perkelti tarpusavio rezultatus</label>
       <button class="btn sm" onclick="genFinals()" ${done?'':'title="Dar ne visi rezultatai suvesti"'}>${T.finals?'Sudaryti finalus iš naujo':'Sudaryti finalus'}</button>
-      ${done?'':'<span class="mut" style="font-size:13px">Dar ne visi rezultatai suvesti.</span>'}</div>`:''}</div>`;
+      ${done?'':'<span class="mut" style="font-size:13px">Dar ne visi pogrupiai baigti. Jų vietos finaluose užsipildys pačios, kai bus suvesti visi to pogrupio rezultatai.</span>'}</div>`:''}</div>`;
   }
   return h+`<div class="groups ${isAdmin()?'':'pub'}" style="--cols:${Math.min(4,T.groups.length)}">${T.groups.map((g,gi)=>rrBlock(String(g.name).replace(/^(?:Pogrupis #(\d+)|#(\d+) pogrupis)$/,(m,a,b)=>(a||b)+' pogrupis'),g.players,g.matches,'g'+gi)).join('')}</div>`;
 }
 function viewFinal(i){
   const f=(T.finals||[])[i]; if(!f) return '<p class="empty">Finalas dar nesudarytas.</p>';
   const off = T.finals.slice(0,i).reduce((s,x)=>s+x.players.length,0);
-  const conv = (!f.tree && isAdmin()) ? `<div class="admin-box"><div class="kicker">Organizatoriui</div><div class="toolbar"><span class="mut" style="font-size:13px">Šie finalai sudaryti „visi su visais" būdu, todėl rodomi lentele.</span><button class="btn sm" onclick="finalsToTree()">Perdaryti finalus į medį</button></div></div>` : '';
-  return conv+`<p class="mut">Žaidžiama dėl ${off+1}–${off+f.players.length} vietų.</p>`+(f.tree?treeView(f,i,off):rrBlock(f.name,f.players,f.matches,'f'+i,off));
+  const fmt = isAdmin() ? ` <select class="sc ffsel" style="margin-left:12px" title="Finalo sistema" onchange="setFinalFmt(${i},this.value)"><option value="tree" ${f.tree?'selected':''}>Vieno minuso sistema</option><option value="rr" ${f.tree?'':'selected'}>Visi su visais</option></select>` : '';
+  return `<p class="mut">Žaidžiama dėl ${off+1}–${off+f.players.length} vietų.${fmt}</p>`+(f.tree?treeView(f,i,off):rrBlock(f.name,f.players,f.matches,'f'+i,off));
+}
+// kiekvienam finalui atskirai: vieno minuso (medis) arba visi su visais
+async function setFinalFmt(i, v){
+  const f=T.finals[i]; const had = f.tree ? f.tree.matches.some(m=>m.r) : f.matches.some(m=>m.r&&!m.carried);
+  if(had && !confirm('Šio finalo rezultatai bus ištrinti. Tęsti?')){ route(); return; }
+  if(v==='tree'){ f.tree=makeTree(f.players); f.matches=[]; }
+  else { delete f.tree; const all=T.groups.flatMap(g=>g.matches); f.matches=roundRobin(f.players);
+    if(T.carryOver!==false) f.matches.forEach(m=>{ if(isTok(m.a)||isTok(m.b)) return; const o=all.find(x=>(x.a===m.a&&x.b===m.b)||(x.a===m.b&&x.b===m.a)); if(o&&o.r){ m.r=o.a===m.a?o.r:flip(o.r); m.carried=true; } }); }
+  await saveT(f.name+': '+(v==='tree'?'vieno minuso sistema':'visi su visais'));
 }
 function treeView(f, fi, off){
   const tr=f.tree;
@@ -964,7 +1191,7 @@ function treeView(f, fi, off){
   };
   for(const m of tr.matches){
     const v=V[m.id], x=(m.round-1)*W, p=parseRes(m), bye=v.o&&v.o.bye;
-    const canSel = adm && !bye && v.a!=null && v.b!=null;
+    const canSel = adm && !bye && v.a!=null && v.b!=null && !isTok(v.a) && !isTok(v.b);
     for(const k of ['A','B']){
       const id = k==='A'?v.a:v.b;
       const no = m.round===1 ? (id!=null ? f.players.indexOf(id)+1 : '') : M[m[k].w].no;
@@ -973,7 +1200,7 @@ function treeView(f, fi, off){
     }
     const ya=ySide(m,'A'), yb=ySide(m,'B');
     h+=`<div class="vl" style="left:${x+W-1}px;top:${ya-1}px;height:${yb-ya+1}px"></div>`;
-    if(canSel) h+=`<div class="tsel" style="left:${x+W-72}px;top:${(ya+yb)/2-11}px">${scoreSelect(m.r, `setScore('t${fi}','${m.id}',this.value)`)}</div>`;
+    if(canSel) h+=`<div class="tsel" style="left:${x+W-72}px;top:${(ya+yb)/2-11}px">${scoreSelect(m.r, `setScore('t${fi}','${m.id}',this.value)`, v.a, v.b)}</div>`;
   }
   const fin=tr.matches.find(m=>m.round===R), cx=R*W, cy=center(fin), champ=V[fin.id].o;
   slot(cx, cy, '', champ?champ.w:undefined, null, false);
@@ -1015,7 +1242,7 @@ function viewBracket(){
   const card=v=>{
     const {m,a,b,o}=v; const bye=o&&o.bye;
     const p=parseRes(m);
-    const sel = isAdmin() && !bye && a!==undefined && b!==undefined ? scoreSelect(m.r, `setScore('b','${m.id}',this.value)`) : '';
+    const sel = isAdmin() && !bye && a!==undefined && b!==undefined ? scoreSelect(m.r, `setScore('b','${m.id}',this.value)`, a, b) : '';
     const side=(id,score,won,k)=>`<div class="p ${won?'w':''}" data-s="${k}"><span class="n">${id===undefined?'<span class="mut">…</span>':pname(id)}</span><span>${score??''}</span></div>`;
     return `<div class="mcard ${bye?'bye':''}" data-mid="${m.id}"><div class="lbl"><span>#${m.no}</span><span>${lbl(m)}</span></div>
       ${side(a,p&&!bye?p.a:'',o&&o.w===a&&a!=null,'A')}${side(b,p&&!bye?p.b:'',o&&o.w===b&&b!=null,'B')}${sel?`<div style="margin-top:6px">${sel}</div>`:''}</div>`;
@@ -1060,10 +1287,69 @@ function lstaDelta(pw, pl){   // pw – laimėtojo taškai, pl – pralaimėjusi
   const row=tbl.find(r=>d>=r[0]) || tbl[tbl.length-1];
   return {win:row[1], lose:row[2]};
 }
-function startPoints(p){
-  if(p.points!=null) return {pts:+p.points, rated:true};
-  const r=findRating(p.name, p.gender); return r.found ? {pts:r.points, rated:true} : {pts:0, rated:false};
+/* ================== MĖNESINIS REITINGAS ==================
+   Visi mėnesio turnyrai žaidžiami su mėnesio 1 d. taškais; pokyčiai susumuojami ir
+   įskaitomi kito mėnesio 1 d. LSTA taškai užfiksuojami kas mėnesį (pačių LSTA taškų nekeičiam),
+   vietinis reitingas: įkeltas sąrašas + kiekvieno mėnesio turnyrų pokyčiai. */
+const monthOf = d => String(d||'').slice(0,7);
+const thisMonth = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+const addMonth = (m,k=1) => { let [y,mo]=m.split('-').map(Number); mo+=k; while(mo>12){mo-=12;y++} while(mo<1){mo+=12;y--} return y+'-'+String(mo).padStart(2,'0'); };
+const MONTHS=['sausio','vasario','kovo','balandžio','gegužės','birželio','liepos','rugpjūčio','rugsėjo','spalio','lapkričio','gruodžio'];
+const MONTHS_N=['Sausis','Vasaris','Kovas','Balandis','Gegužė','Birželis','Liepa','Rugpjūtis','Rugsėjis','Spalis','Lapkritis','Gruodis'];
+const monthName = m => m.slice(0,4)+' m. '+MONTHS_N[+m.slice(5)-1].toLowerCase();
+let RDOC=null, ALLT=null, LT_CACHE={};
+async function loadRDoc(force){
+  if(RDOC && !force) return RDOC;
+  const r=await api('get',{id:'_reitingai'});
+  RDOC = r.ok ? r.t : {id:'_reitingai', name:'Reitingai', players:[], lsta:{}, local:null};
+  RDOC.lsta=RDOC.lsta||{}; LT_CACHE={}; return RDOC;
 }
+async function saveRDoc(){ const r=await api('save',{t:RDOC}); if(r.ok){ RDOC=r.t; LT_CACHE={}; } else toast(r.error); return r.ok; }
+async function loadAll(force){ if(ALLT && !force) return ALLT; const r=await api('all',{}); ALLT=r.ok?r.items:[]; LT_CACHE={}; return ALLT; }
+// einamojo mėnesio LSTA taškai užfiksuojami (laikomi 3 paskutiniai mėnesiai)
+async function ensureLstaSnap(){
+  if(!isAdmin() || !RATINGS || !(RATINGS.male||[]).length) return;
+  await loadRDoc(); const m=thisMonth(); if(RDOC.lsta[m]) return;
+  RDOC.lsta[m]={date:RATINGS.reitingo_data||'', male:RATINGS.male, female:RATINGS.female};
+  Object.keys(RDOC.lsta).sort().slice(0,-3).forEach(k=>delete RDOC.lsta[k]);
+  await saveRDoc();
+}
+function lstaPts(name, gender, m){
+  const L=(RDOC&&RDOC.lsta[m]) || RATINGS || {}; const list=L[gender==='female'?'female':'male']||[];
+  const n=norm(name); const h=list.filter(p=>norm(p[0]+' '+p[1])===n||norm(p[1]+' '+p[0])===n);
+  return h.length ? (h.reduce((a,b)=>b[2]<a[2]?b:a)[3]||0) : null;
+}
+function findLocal(tbl, name){
+  const n=norm(name); if(tbl.has(n)) return tbl.get(n);
+  const sw=n.split(' ').reverse().join(' '); if(tbl.has(sw)) return tbl.get(sw);
+  let best=null, bs=1e9; for(const [k,v] of tbl){ const d=lev(n,k); if(d<bs){bs=d;best=v;} }
+  return best && bs<=Math.max(1,Math.floor(n.length*0.15)) ? best : null;
+}
+// vietinis reitingas mėnesio m 1 d.: Map(norm vardas → {name, pts})
+function localTable(m){
+  if(LT_CACHE[m]) return LT_CACHE[m];
+  const L=RDOC&&RDOC.local; const tbl=new Map(); if(!L) return tbl;
+  L.rows.forEach(([name,pts])=>tbl.set(norm(name),{name, pts:+pts||0}));
+  for(let cur=L.month; cur<m; cur=addMonth(cur)){
+    const D=new Map();
+    (ALLT||[]).filter(t=>t.rtype==='vietinis' && monthOf(t.date)===cur).forEach(t=>{
+      const S=tourDeltas(t, p=>{ const e=findLocal(tbl,p.name); return e?{pts:e.pts,rated:true}:{pts:0,rated:false}; });
+      Object.values(S).forEach(x=>{ if(!x.played) return; const e=findLocal(tbl,x.p.name); const key=e?norm(e.name):norm(x.p.name);
+        D.set(key,{name:e?e.name:x.p.name, d:(D.get(key)?D.get(key).d:0)+x.d}); });
+    });
+    D.forEach((v,k)=>{ const e=tbl.get(k); if(e) e.pts=r2(Math.max(0,e.pts+v.d)); else tbl.set(k,{name:v.name, pts:r2(Math.max(0,v.d))}); });
+  }
+  const out=new Map([...tbl].map(([k,v])=>[k,{...v}])); LT_CACHE[m]=out; return out;
+}
+// žaidėjo taškai turnyro mėnesio pradžioje
+function startPoints(p, t=T){
+  const m=monthOf(t.date);
+  if(t.rtype==='vietinis'){ const e=findLocal(localTable(m), p.name); return e?{pts:e.pts,rated:true}:{pts:0,rated:false}; }
+  const v=lstaPts(p.name, p.gender, m); if(v!=null) return {pts:v, rated:true};
+  if(p.points!=null) return {pts:+p.points, rated:true};
+  return {pts:0, rated:false};
+}
+function applyStartRatings(t){ t.players.forEach(p=>{ if(!p.manual) p.rating=startPoints(p,t).pts; }); }
 function allPlayedMatches(){   // [{a,b,w}] – tik sužaisti, be neatvykimų ir laisvų ratų
   const out=[]; const add=(a,b,r)=>{ if(a==null||b==null||!r||r[0]==='w') return; const x=parseRes({r}); if(!x) return; out.push({a,b,w:x.a>x.b?a:b}); };
   (T.groups||[]).forEach(g=>g.matches.forEach(m=>add(m.a,m.b,m.r)));
@@ -1071,18 +1357,23 @@ function allPlayedMatches(){   // [{a,b,w}] – tik sužaisti, be neatvykimų ir
   if(T.bracket) resolveBracket(T.bracket).view.forEach(v=>{ if(v.o&&!v.o.bye) add(v.a,v.b,v.m.r); });
   return out;
 }
-function ratingReport(){
-  const k=coefOf(); const S={};
-  T.players.forEach(p=>{ const s=startPoints(p); S[p.id]={p, start:s.pts, rated:s.rated, d:0}; });
-  for(const m of allPlayedMatches()){
-    const W=S[m.w], L=S[m.w===m.a?m.b:m.a]; if(!W||!L) continue;
-    const t=lstaDelta(W.start, L.start);
-    if(L.rated) W.d += t.win*k;          // pergalė prieš reitinge nebuvusį žaidėją taškų neduoda
-    L.d -= t.lose*k;
-  }
-  const r2=x=>Math.round(x*100)/100;
-  Object.values(S).forEach(x=>{ x.d=r2(x.d); x.end=r2(Math.max(0, x.start+x.d)); x.d=r2(x.end-x.start); });
-  return S;
+function ratingReport(){ return tourDeltas(T, p=>startPoints(p,T)); }
+const r2=x=>Math.round(x*100)/100;
+// vieno turnyro taškų pokyčiai pagal LSTA lentelę; startFn(p) → {pts, rated}
+function tourDeltas(t, startFn){
+  const save=T; T=t;
+  try{
+    const k=coefOf(t); const S={};
+    t.players.forEach(p=>{ const s=startFn(p); S[p.id]={p, start:s.pts, rated:s.rated, d:0, played:false}; });
+    for(const m of allPlayedMatches()){
+      const W=S[m.w], L=S[m.w===m.a?m.b:m.a]; if(!W||!L) continue;
+      W.played=L.played=true; const x=lstaDelta(W.start, L.start);
+      if(L.rated) W.d += x.win*k;          // pergalė prieš reitinge nebuvusį žaidėją taškų neduoda
+      L.d -= x.lose*k;
+    }
+    Object.values(S).forEach(x=>{ x.d=r2(x.d); x.end=r2(Math.max(0, x.start+x.d)); x.d=r2(x.end-x.start); });
+    return S;
+  } finally { T=save; }
 }
 function placeRows(){
   if(T.system==='knockout' && T.bracket) return resolveBracket(T.bracket).places;
@@ -1108,7 +1399,7 @@ function openReport(){
   <table><thead><tr><th class="n">Vieta</th><th>Žaidėjas</th><th class="n">Reitingas iki turnyro</th><th class="n">Reitingas po turnyro</th><th class="n">Pokytis</th></tr></thead><tbody>
   ${list.map(r=>`<tr><td class="n">${r.place}</td><td>${esc(r.x.p.name)}${r.x.rated?'':' <span style="color:#888">(be LSTA reitingo)</span>'}</td><td class="n">${f(r.x.start)}</td><td class="n">${f(r.x.end)}</td><td class="n ${r.x.d>0?'p':r.x.d<0?'mi':''}">${sign(r.x.d)}</td></tr>`).join('')}
   </tbody></table>
-  <p class="f">Reitingas – LSTA reitingo taškai. Skaičiuota pagal LSTA reitingo taškų lentelę su turnyro pradžios taškais, padauginus iš koeficiento ${f(coefOf())}. Pergalė prieš žaidėją be LSTA reitingo taškų neduoda; neatvykimai (b/ž) neskaičiuojami. Suformuota ${new Date().toLocaleString('lt-LT')}.</p>
+  <p class="f"><b>Galutinis pokytis įskaitomas ir skelbiamas ${addMonth(monthOf(T.date))}-01</b> (skiltyje „Reitingai“): visi ${MONTHS[+monthOf(T.date).slice(5)-1]||''} mėnesio turnyrai žaidžiami su mėnesio 1 d. taškais, o jų pokyčiai susumuojami.<br>Reitingas – ${T.rtype==='vietinis'?'vietinio reitingo':'LSTA reitingo'} taškai. Skaičiuota pagal LSTA reitingo taškų lentelę su turnyro pradžios taškais, padauginus iš koeficiento ${f(coefOf())}. Pergalė prieš žaidėją be LSTA reitingo taškų neduoda; neatvykimai (b/ž) neskaičiuojami. Suformuota ${new Date().toLocaleString('lt-LT')}.</p>
   </body></html>`);
   w.document.close();
 }
@@ -1119,12 +1410,15 @@ function viewPlaces(){
   const rep = `<div class="addp"><button class="btn sm" type="button" onclick="openReport()">Ataskaita</button></div>`;
   if(!rows.length) return rep+'<p class="empty">Vietos paaiškės, kai bus suvesti rezultatai.</p>';
   return rep+`<table class="narrow"><thead><tr><th class="num">Vieta</th><th>Žaidėjas</th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td class="num" style="font-weight:900;color:${r.place<=3?'var(--pink)':'inherit'}">${r.place}</td><td>${pname(r.id)}${r.tent?' <span class="mut" style="font-size:12px">(dar žaidžiama)</span>':''}</td></tr>`).join('')}</tbody></table>`;
+  ${rows.map(r=>`<tr><td class="num" style="font-weight:600;color:${r.place<=3?'var(--pink)':'inherit'}">${r.place}</td><td>${pname(r.id)}${r.tent?' <span class="mut" style="font-size:12px">(dar žaidžiama)</span>':''}</td></tr>`).join('')}</tbody></table>`;
 }
 
 /* ================== PRADŽIA ================== */
 if(!CONFIG.API_URL) document.getElementById('demo').hidden=false;
-loadRatings(); route();
+loadRatings(); window.addEventListener('DOMContentLoaded', route);
+function fitTables(){ if(innerWidth>640) return; document.querySelectorAll('#app table').forEach(t=>{ const par=t.parentElement; if(par.classList.contains('tblscroll')||t.closest('.tree,.treewrap,.rounds')) return;
+  if(t.getBoundingClientRect().right>document.documentElement.clientWidth-8){ const w=document.createElement('div'); w.className='tblscroll'; par.insertBefore(w,t); w.appendChild(t); } }); }
+new MutationObserver(()=>{ clearTimeout(fitTables.t); fitTables.t=setTimeout(fitTables,60); }).observe(document.getElementById('app'),{childList:true,subtree:true});   // kai įkelti visi skriptai
 </script>
 <script>
 /* ================== VIETINIS REITINGAS ================== */
@@ -1140,18 +1434,40 @@ async function shrinkImage(f){
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return c.toDataURL('image/jpeg',0.85).split(',')[1];
 }
+// nuotrauka teksto atpažinimui naršyklėje: padidinama, pilka, kontrastinga
+async function ocrImage(f){
+  const img=await createImageBitmap(f); const k=Math.min(3, 3000/Math.max(img.width,img.height));
+  const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  const x=c.getContext('2d'); x.imageSmoothingQuality='high'; x.filter='grayscale(1) contrast(1.6)'; x.drawImage(img,0,0,c.width,c.height);
+  return c;
+}
 // tekstas (CSV, TXT, Excel, atpažintas tekstas) → eilutės {name, place, points}
+// Excel lapas: vardo stulpelis = tekstinis, taškai = pirmas skaičių stulpelis po vardo
+function parseRatingSheet(aoa){
+  const rows=[];
+  for(const r of aoa){
+    const ni=r.findIndex(c=>typeof c==='string' && /\p{L}/u.test(c));   // ir vieno žodžio vardai (pvz. „Vincas“)
+    if(ni<0) continue;
+    const num=c=>typeof c==='number'?c:(typeof c==='string'&&/^\s*\d+(?:[.,]\d+)?\s*$/.test(c)?+c.replace(',','.'):null);
+    const pts=r.slice(ni+1).map(num).find(x=>x!=null); const pl=r.slice(0,ni).map(num).find(x=>x!=null);
+    if(pts==null && pl==null) continue;
+    rows.push({name:r[ni].replace(/[^\p{L}\s'-]/gu,' ').replace(/\s+-\s*$/,'').replace(/\s+/g,' ').trim(), place:pl??null, points:pts??null});
+  }
+  if(rows.length && rows.every(r=>r.place==null)) [...rows].sort((a,b)=>(b.points||0)-(a.points||0)).forEach((r,i)=>r.place=i+1);
+  return rows.filter(r=>r.place!=null||r.points!=null);
+}
 function parseRatingText(text){
   const rows=[];
   for(let line of String(text).split(/\r?\n/)){
-    line=line.replace(/[;,\t|]+/g,' ').replace(/\s+/g,' ').trim(); if(!line) continue;
+    line=line.replace(/(\d),(\d)/g,'$1.$2').replace(/[;,\t|]+/g,' ').replace(/\s+/g,' ').trim(); if(!line) continue;
     const m=line.match(/^(\d{1,4})\s*[.)]?\s+(.*)$/); let place=null, rest=line;
     if(m && /\p{L}/u.test(m[2])){ place=+m[1]; rest=m[2]; }
     const nums=(rest.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.'));
-    const name=rest.replace(/\d+(?:[.,]\d+)?/g,' ').replace(/[^\p{L}\s'-]/gu,' ').replace(/\s+/g,' ').trim();
+    const name=rest.replace(/-?\d+(?:[.,]\d+)?/g,' ').replace(/[^\p{L}\s'-]/gu,' ').replace(/\s+/g,' ').trim();
     if(name.split(' ').length<2 || (!nums.length && place===null)) continue;
     if(place===null && nums.length===1 && nums[0]<1000 && /^\d/.test(line)) place=nums[0];
-    rows.push({name, place, points: nums.length? nums[nums.length-1] : null});
+    // taškai – pirmas skaičius po vardo (paskui gali eiti ankstesnio mėnesio taškai ir pokytis)
+    rows.push({name, place, points: nums.length? nums[0] : null});
   }
   // jei vietos nenurodytos – vieta pagal taškus (daugiau taškų = aukštesnė vieta)
   if(rows.length && rows.every(r=>r.place===null)){
@@ -1183,7 +1499,7 @@ async function onLocalFile(inp){
     } else if(/\.(xlsx|xls)$/.test(nm)){
       lrBusy('Skaitoma Excel lentelė…');
       await loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
-      const wb=XLSX.read(await f.arrayBuffer()); rows=parseRatingText(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]));
+      const wb=XLSX.read(await f.arrayBuffer()); rows=parseRatingSheet(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true}));
     } else if(f.type.startsWith('image/') || f.type==='application/pdf'){
       if(CONFIG.API_URL){
         lrBusy('Dirbtinis intelektas skaito sąrašą… Tai gali užtrukti iki minutės.');
@@ -1198,22 +1514,85 @@ async function onLocalFile(inp){
         if(f.type==='application/pdf') throw new Error('Bandomajame režime PDF neskaitomas. Įkelkite nuotrauką, CSV ar Excel failą.');
         lrBusy('Atpažįstamas tekstas nuotraukoje… (bandomajame režime tai daro pati naršyklė)');
         await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
-        const res=await Tesseract.recognize(await shrinkImage(f).then(b=>'data:image/jpeg;base64,'+b),'lit+eng');
+        const w=await Tesseract.createWorker('lit+eng');
+        await w.setParameters({tessedit_pageseg_mode:'6', preserve_interword_spaces:'1'});
+        const res=await w.recognize(await ocrImage(f)); await w.terminate();
         rows=parseRatingText(res.data.text);
       }
     } else throw new Error('Tokio failo perskaityti negaliu. Tinka nuotrauka, PDF, CSV arba Excel.');
     if(!rows.length) throw new Error('Sąraše neradau žaidėjų su reitingu.');
-    showLocalPreview(rows);
+    if(location.hash.startsWith('#/reitingai')) showBasePreview(rows, f.name); else showLocalPreview(rows);
   }catch(e){ lrBusy(''); document.getElementById('lrmsg').outerHTML=`<p class="note err">${esc(e.message||e)}</p><div class="toolbar"><button class="btn sm ghost" onclick="lrClose()">Uždaryti</button></div>`; }
 }
+/* ---- skiltis „Reitingai“ ---- */
+async function renderRatings(m){
+  app.innerHTML='<p class="empty">Kraunama…</p>';
+  await Promise.all([loadRatings(), loadRDoc(true), loadAll(true)]); await ensureLstaSnap();
+  const cur=thisMonth(), adm=isAdmin(), L=RDOC.local, f=n=>String(n).replace('.',',');
+  // vietinis: paskelbti mėnesiai nuo įkelto sąrašo iki einamojo
+  const lm=[]; if(L) for(let x=cur; x>=L.month; x=addMonth(x,-1)) lm.push(x);
+  const M = lm.includes(m) ? m : lm[0];
+  let loc='<p class="empty" style="text-align:left;padding:0">Vietinis reitingas dar neįkeltas.</p>';
+  if(L){
+    const rank=t=>[...t.values()].sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name));
+    const now=rank(localTable(M)), prevM=addMonth(M,-1), prev= M>L.month ? rank(localTable(prevM)) : null;
+    const pr=prev ? new Map(prev.map((e,i)=>[norm(e.name),{i,pts:e.pts}])) : null;
+    loc=`<div class="toolbar ctl"><select class="sc" onchange="location.hash='#/reitingai/'+this.value">${lm.map(x=>`<option value="${x}" ${x===M?'selected':''}>${x}-01</option>`).join('')}</select>
+      <span class="mut" style="font-size:13px">Pradinis sąrašas įkeltas ${esc(L.month)}-01${L.source?' ('+esc(L.source)+')':''}.</span></div>
+    <table><thead><tr><th class="num">Vieta</th><th>Žaidėjas</th><th class="num">${M}-01</th>${prev?`<th class="num">${prevM}-01</th><th class="num">Vietų pokytis</th>`:''}</tr></thead><tbody>
+    ${now.map((e,i)=>{ const o=pr&&pr.get(norm(e.name)); const ch=o? o.i-i : null;
+      return `<tr><td class="num mut">${i+1}</td><td><b>${esc(e.name)}</b></td><td class="num">${f(e.pts)}</td>${prev?`<td class="num mut">${o?f(o.pts):'–'}</td><td class="num" style="color:${ch>0?'#1a8a1a':ch<0?'#c0002a':'inherit'}">${ch==null?'naujas':ch>0?'+'+ch:ch}</td>`:''}</tr>`; }).join('')}
+    </tbody></table>`;
+    if(adm){ const nx=addMonth(cur), pv=rank(localTable(nx)), nowC=new Map(rank(localTable(cur)).map(e=>[norm(e.name),e.pts]));
+      const ch=pv.filter(e=>nowC.get(norm(e.name))!==e.pts);
+      loc+=`<div class="admin-box" style="margin-top:22px"><div class="kicker">Organizatoriui</div>
+        <p class="mut" style="font-size:13px">Šio mėnesio turnyrų pokyčiai bus įskaityti ir paskelbti <b>${nx}-01</b>. ${ch.length?'Peržiūra (matote tik jūs):':'Kol kas pokyčių nėra.'}</p>
+        ${ch.length?`<table><tbody>${ch.map(e=>{const o=nowC.get(norm(e.name))||0, d=r2(e.pts-o); return `<tr><td>${esc(e.name)}</td><td class="num mut">${f(o)}</td><td class="num">${f(e.pts)}</td><td class="num" style="color:${d>0?'#1a8a1a':'#c0002a'}">${d>0?'+':''}${f(d)}</td></tr>`;}).join('')}</tbody></table>`:''}
+      </div>`; }
+  }
+  // LSTA: kiekvieno baigto mėnesio mūsų turnyrų pokyčiai
+  const lt=(ALLT||[]).filter(t=>t.rtype!=='vietinis');
+  const lmonths=[...new Set(lt.map(t=>monthOf(t.date)))].filter(x=>x && (x<cur || adm)).sort().reverse();
+  const lstaBlock=x=>{ const agg=new Map();
+    lt.filter(t=>monthOf(t.date)===x).forEach(t=>Object.values(tourDeltas(t,p=>startPoints(p,t))).forEach(e=>{ if(!e.played) return; const k=norm(e.p.name);
+      const a=agg.get(k)||{name:e.p.name, start:e.start, d:0}; a.d=r2(a.d+e.d); agg.set(k,a); }));
+    const rows=[...agg.values()].sort((a,b)=>b.d-a.d||a.name.localeCompare(b.name));
+    return `<div class="gtitle" style="margin-top:18px">${x}-01 – ${addMonth(x)}-01${x>=cur?' <span class="mut" style="font-size:11px;text-transform:none">(dar neskelbiama, matote tik jūs)</span>':''}</div>
+    ${rows.length?`<table><thead><tr><th>Žaidėjas</th><th class="num">LSTA taškai ${x}-01</th><th class="num">Pokytis</th><th class="num">Po</th></tr></thead><tbody>
+    ${rows.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td class="num mut">${f(a.start)}</td><td class="num" style="color:${a.d>0?'#1a8a1a':a.d<0?'#c0002a':'inherit'}">${a.d>0?'+':''}${f(a.d)}</td><td class="num">${f(r2(Math.max(0,a.start+a.d)))}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Sužaistų partijų nėra.</p>'}`; };
+  app.innerHTML=`<div class="band"><h1>Reitingai</h1><p class="sub">Reitingai perskaičiuojami kiekvieno mėnesio 1 d. Visi mėnesio turnyrai žaidžiami su mėnesio pradžios taškais, o jų pokyčiai susumuojami ir paskelbiami kito mėnesio 1 d.</p></div>
+  <h2 class="sec">Vietinis reitingas</h2>
+  ${adm?`<div class="addp"><button class="btn sm ghost pinkb" type="button" onclick="document.getElementById('lrfile').click()">${L?'Įkelti naują sąrašą':'Įkelti vietinio reitingo sąrašą'}</button><input type="file" id="lrfile" hidden accept="image/*,application/pdf,.csv,.txt,.xlsx,.xls" onchange="onLocalFile(this)"></div>`:''}
+  ${loc}
+  <h2 class="sec" style="margin-top:40px">LSTA reitingas: mūsų turnyrų pokyčiai</h2>
+  <p class="mut" style="font-size:13px">Taškai skaičiuojami LSTA principu nuo mėnesio 1 d. LSTA taškų. Tai informacija: oficialų LSTA reitingą perskaičiuoja pati LSTA.</p>
+  ${lmonths.length? lmonths.map(lstaBlock).join('') : '<p class="mut">Paskelbtų pokyčių dar nėra.</p>'}`;
+}
+let BASE=null;
+function showBasePreview(rows, fname){
+  BASE={rows:rows.map(r=>[r.name, localPts(r)]).sort((a,b)=>b[1]-a[1]), fname};
+  lrBusy('');
+  document.querySelector('#lrov .lrbox').innerHTML=`<h3>Vietinio reitingo sąrašas</h3>
+  <p class="mut" style="margin:0 0 12px">Perskaityta žaidėjų: <b>${BASE.rows.length}</b>. Pirmieji: ${BASE.rows.slice(0,5).map(r=>esc(r[0])+' '+String(r[1]).replace('.',',')).join(', ')}…</p>
+  <div class="f"><label>Taškai galioja nuo mėnesio pradžios</label><input id="bmonth" type="month" value="${thisMonth()}"></div>
+  <p class="mut" style="font-size:12.5px">Turnyrai, žaidžiami vietiniu reitingu nuo šio mėnesio, naudos šiuos taškus. Kiekvieno kito mėnesio 1 d. sistema pati pridės to mėnesio turnyrų pokyčius.${RDOC.local?' <b>Ankstesnis įkeltas sąrašas bus pakeistas.</b>':''}</p>
+  <div class="toolbar" style="margin-top:14px"><button class="btn sm" onclick="saveBase()">Išsaugoti</button><button class="btn sm ghost" onclick="lrClose()">Atšaukti</button></div>`;
+}
+async function saveBase(){
+  const m=(document.getElementById('bmonth').value||thisMonth()).slice(0,7);
+  await loadRDoc(true); RDOC.local={month:m, rows:BASE.rows, source:BASE.fname, at:new Date().toISOString().slice(0,10)};
+  lrClose(); if(await saveRDoc()){ toast('Vietinis reitingas išsaugotas'); route(); }
+}
 let LR=[];
+// vietinio sąrašo taškai; jei taškų nėra – iš vietos (1 vieta = daugiausia)
+const localPts = r => r.points!=null ? r.points : Math.max(0, 10000 - r.place);
 function showLocalPreview(rows){
   LR=matchLocal(rows); const found=LR.filter(x=>x.row);
   lrBusy('');
   document.querySelector('#lrov .lrbox').innerHTML=`<h3>Vietinis reitingas</h3>
   <p class="mut" style="margin:0 0 14px">Sąraše perskaityta žaidėjų: ${rows.length}. Iš jų šiame turnyre užsiregistravę: <b>${found.length}</b> iš ${T.players.length}.</p>
   ${found.length?`<table><thead><tr><th></th><th>Žaidėjas</th><th class="num">Dabar</th><th class="num">Naujas</th></tr></thead><tbody>
-  ${LR.map((x,i)=>x.row?`<tr><td><input type="checkbox" checked data-i="${i}"></td><td><b>${esc(x.p.name)}</b>${x.exact?'':`<div class="mut" style="font-size:12px">sąraše: ${esc(x.row.name)}</div>`}</td><td class="num mut">${x.p.rating}</td><td class="num new">${x.row.place}</td></tr>`:'').join('')}
+  ${LR.map((x,i)=>x.row?`<tr><td><input type="checkbox" checked data-i="${i}"></td><td><b>${esc(x.p.name)}</b>${x.exact?'':`<div class="mut" style="font-size:12px">sąraše: ${esc(x.row.name)}</div>`}</td><td class="num mut">${x.p.rating}</td><td class="num new">${localPts(x.row)}</td></tr>`:'').join('')}
   </tbody></table>`:''}
   ${LR.some(x=>!x.row)?`<p class="mut" style="font-size:13px;margin-top:14px">Sąraše nerasti (reitingas lieka toks pat): ${LR.filter(x=>!x.row).map(x=>esc(x.p.name)).join(', ')}</p>`:''}
   <div class="toolbar" style="margin-top:18px">${found.length?'<button class="btn sm" onclick="applyLocal()">Pritaikyti</button>':''}<button class="btn sm ghost" onclick="lrClose()">Atšaukti</button></div>`;
@@ -1221,7 +1600,7 @@ function showLocalPreview(rows){
 async function applyLocal(){
   const on=[...document.querySelectorAll('#lrov input[type=checkbox]')].filter(c=>c.checked).map(c=>LR[+c.dataset.i]);
   if(!on.length){ lrClose(); return; }
-  on.forEach(x=>{ const p=T.players.find(q=>q.id===x.p.id); if(p){ p.rating=x.row.place; p.localRating=true; } });
+  on.forEach(x=>{ const p=T.players.find(q=>q.id===x.p.id); if(p){ p.rating=localPts(x.row); p.localRating=true; } });
   lrClose(); await saveT('Pakeista reitingų: '+on.length);
 }
 </script>
