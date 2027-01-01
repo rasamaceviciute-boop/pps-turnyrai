@@ -59,7 +59,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft2)}
 .tabs a.on{color:#fff;border-color:var(--pink)}
 .toptabs a{font-weight:600;font-size:12.5px}
 .lgact a{margin-right:14px;font-size:13px;white-space:nowrap}
-@media(max-width:640px){header nav{gap:10px}header nav a{font-size:9.5px;letter-spacing:.05em}header img{height:20px}.badge{font-size:9.5px;padding:3px 8px}}
+@media(max-width:640px){header .wrap{padding:0 16px;gap:10px}header nav{gap:9px}header nav a{font-size:9px;letter-spacing:.01em;white-space:nowrap}header .wrap img{height:18px}.badge{font-size:9.5px;padding:3px 8px}}
 @media(max-width:640px){.lgact a{display:block;margin:2px 0}.tblscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 30px;font-size:13.3px}
 .meta a{color:#fff}
@@ -78,7 +78,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pink);ba
 .sharebtn.green{background:none;border:0;border-radius:0;color:var(--lime);width:auto;height:auto;padding:0 2px}
 .sharebtn.green svg{width:22px;height:22px;display:block}
 .sharebtn.green:hover{color:#6fc400}
-td .sharew{margin-left:8px;vertical-align:-5px}
+td .sharew{margin-left:8px;vertical-align:-5px}td.lgn .sharew{vertical-align:middle}
 .sharemenu{position:absolute;top:100%;left:0;margin-top:6px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.16);z-index:20;min-width:200px;padding:6px 0}
 .sharemenu a{display:block;padding:9px 16px;text-decoration:none;font-size:13.3px;color:var(--fg)}
 .sharemenu a:hover{background:var(--soft);color:var(--pink)}
@@ -187,6 +187,9 @@ select.sc.wo,select.sc.wo:focus{border-color:var(--pink);color:var(--pink)}
 .lrbox .new{color:var(--pink);font-weight:700}
 .addp{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-end;margin:0 0 18px}
 .addp[hidden]{display:none}
+.pw{font:700 15px/1.2 Consolas,monospace;letter-spacing:.04em;background:#fff;border:1px solid var(--line);border-radius:3px;padding:6px 9px;user-select:all;white-space:nowrap}
+@media(min-width:641px){.vart th:nth-child(1){width:17%}.vart th:nth-child(2),.vart td:nth-child(2){width:1%;white-space:nowrap}.vart th:nth-child(3),.vart td:nth-child(3){width:26%}}
+@media(max-width:640px){.orgt th{letter-spacing:.02em;font-size:9.5px}.orgt td,.orgt th{padding-left:3px;padding-right:3px}.orgt td{font-size:13px}.toptabs{gap:0;flex-wrap:nowrap}.toptabs a{padding:13px 9px;letter-spacing:.04em;font-size:12px}.pw{font-size:13px;letter-spacing:0;padding:6px}.orgact .btn{display:block;width:100%;margin:4px 0;padding:8px 6px;font-size:9.5px;letter-spacing:0}}
 .scmenu{position:absolute;z-index:60;background:#fff;border:1px solid #d6d6d6;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px 0;font-size:13px;white-space:nowrap}
 .scmenu .si{padding:7px 14px;cursor:pointer}
 .scmenu .si:hover{background:#f2f2f2}
@@ -263,37 +266,87 @@ function findRating(name, gender){
 const session = {
   get token(){return sessionStorage.getItem('pps_token')||''},
   get who(){return sessionStorage.getItem('pps_who')||''},
-  set(t,w){sessionStorage.setItem('pps_token',t);sessionStorage.setItem('pps_who',w)},
-  clear(){sessionStorage.removeItem('pps_token');sessionStorage.removeItem('pps_who')}
+  get role(){return sessionStorage.getItem('pps_role')||''},
+  set(t,w,r){sessionStorage.setItem('pps_token',t);sessionStorage.setItem('pps_who',w);sessionStorage.setItem('pps_role',r||'org')},
+  clear(){['pps_token','pps_who','pps_role'].forEach(k=>sessionStorage.removeItem(k))}
 };
-const isAdmin = () => !!session.token;
+let TCAN=false;                                              // ar atidarytą turnyrą galima tvarkyti (pasako serveris)
+const isAdmin = () => !!session.token;                       // prisijungęs (administratorius arba organizatorius)
+const isBoss = () => isAdmin() && session.role==='admin';    // administratorius
+const canT = () => isAdmin() && TCAN;
+const canRate = () => canT() && (isBoss() || T.rtype==='vietinis');   // LSTA taškus keičia tik administratorius
+
+/* ---------- teisės (tos pačios taisyklės index.html ir Code.gs) ----------
+   Administratorius – viskas. Organizatorius – tik savo turnyrai ir vietinis reitingas. */
+function canEdit(t, u) { return !!u && (u.admin || (!!t.owner && t.owner === u.id)); }
+// patikrina ir sutvarko saugomą įrašą; grąžina klaidos tekstą arba ''
+function guardSave(old, t, u, month, snap) {
+  if (!u) return 'Reikia prisijungti';
+  if (!t || typeof t.id !== 'string' || !t.id) return 'Blogi duomenys';
+  if (t.id[0] === '_') {
+    if (t.id !== '_reitingai') return u.admin ? '' : 'Lygas tvarko tik administratorius.';
+    if (!u.admin) {   // organizatorius keičia tik vietinį reitingą; LSTA taškus užfiksuoja pati sistema
+      const local = t.local || null, ver = t.version;
+      const b = old ? JSON.parse(JSON.stringify(old)) : {id: '_reitingai', name: 'Reitingai', players: [], lsta: {}, local: null};
+      Object.keys(t).forEach(k => { delete t[k]; });
+      Object.assign(t, b); t.local = local; t.version = ver; t.lsta = t.lsta || {};
+      if (!t.lsta[month]) { t.lsta[month] = snap(); Object.keys(t.lsta).sort().slice(0, -3).forEach(k => { delete t.lsta[k]; }); }
+    }
+    t.localHist = (old && old.localHist) || [];   // ankstesni sąrašai – kad klaidą būtų galima atšaukti
+    if (old && old.local && JSON.stringify(old.local) !== JSON.stringify(t.local)) t.localHist = [old.local].concat(t.localHist).slice(0, 5);
+    return '';
+  }
+  if (old && !canEdit(old, u)) return 'Šį turnyrą tvarko kitas organizatorius.';
+  if (!u.admin) {
+    t.owner = old ? old.owner : u.id;
+    if (t.rtype !== 'vietinis') (t.players || []).forEach(p => {   // LSTA taškų organizatorius nekeičia
+      const o = old && old.rtype !== 'vietinis' && (old.players || []).find(x => x.id === p.id);
+      if (o && o.manual) { p.manual = true; p.rating = o.rating; } else delete p.manual;
+    });
+  } else if (!old && !t.owner) t.owner = u.id;
+  return '';
+}
 
 // Bandomasis režimas: tas pats atsakymų formatas kaip Apps Script
 const LocalDB = {
   load(){ try{return JSON.parse(localStorage.getItem('pps_turnyrai')||'{}')}catch(e){return {}} },
   save(db){ localStorage.setItem('pps_turnyrai', JSON.stringify(db)) },
   async call(action, d){
-    const db = this.load();
-    const pub = t => t;
+    const db = this.load(), copy = x => JSON.parse(JSON.stringify(x));
+    const orgs = JSON.parse(localStorage.getItem('pps_orgs')||'[]'), setOrgs = o => localStorage.setItem('pps_orgs',JSON.stringify(o));
+    const boss = {id:'a:demo', name:'Administratorius', admin:true};
+    const u = d.token==='demo' ? boss : orgs.find(o=>d.token==='org:'+o.id+':'+o.password) || null;
+    const gen = () => Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+    if(/^(org[A-Z]|adminPass)/.test(action) && !(u&&u.admin)) return {ok:false,error:u?'Tai gali tik administratorius.':'Reikia prisijungti'};
     switch(action){
       case 'all': return {ok:true, items:Object.values(db).filter(t=>t.id[0]!=='_')};
       case 'list': return {ok:true, items:Object.values(db).filter(t=>t.id[0]!=='_').map(summary).sort((a,b)=>(b.date||'').localeCompare(a.date||''))};
-      case 'get': if(d.id==='_lygos' && db._lygos){ const L=JSON.parse(JSON.stringify(db._lygos)); if(d.token!=='demo') L.leagues.forEach(l=>l.teams.forEach(t=>{delete t.email;delete t.phone;delete t.comment;})); return {ok:true,t:L}; }
-        return db[d.id] ? {ok:true, t:pub(db[d.id])} : {ok:false, error:'Turnyras nerastas'};
+      case 'get': if(d.id==='_lygos' && db._lygos){ const L=JSON.parse(JSON.stringify(db._lygos)); if(!canEdit(L,u)) L.leagues.forEach(l=>l.teams.forEach(t=>{delete t.email;delete t.phone;delete t.comment;})); return {ok:true,t:L,can:canEdit(L,u),auth:!!u}; }
+        if(!db[d.id]) return {ok:false, error:'Turnyras nerastas'};
+        { const t=copy(db[d.id]), can=canEdit(t,u); if(!can){ (t.players||[]).forEach(p=>delete p.contact); delete t.owner; delete t.localHist; } return {ok:true, t, can, auth:!!u}; }
       case 'lteam': {
         const L=db._lygos, lg=L&&L.leagues.find(x=>x.id===d.league); if(!lg) return {ok:false,error:'Lyga nerasta'};
         if(!lg.regOpen) return {ok:false,error:'Registracija į šią lygą baigta'};
         if(lg.teams.some(t=>norm(t.name)===norm(d.team.name))) return {ok:false,error:'Tokia komanda jau užregistruota'};
         lg.teams.push({...d.team, id:uid(), at:new Date().toISOString()}); L.version=(L.version||0)+1; this.save(db); return {ok:true};
       }
-      case 'login': return d.password==='demo' ? {ok:true, token:'demo', who:'Organizatorius'} : {ok:false, error:'Neteisingas slaptažodis'};
+      case 'login': { const o=orgs.find(x=>x.password===String(d.password).trim());
+        return d.password==='demo' ? {ok:true, token:'demo', who:boss.name, role:'admin'} : o ? {ok:true, token:'org:'+o.id+':'+o.password, who:o.name, role:'org'} : {ok:false, error:'Neteisingas slaptažodis'}; }
+      case 'orgList': return {ok:true, mine:'demo', items:orgs.map(o=>({id:o.id,name:o.name,password:o.password,at:o.at,count:Object.values(db).filter(t=>t.owner===o.id).length}))};
+      case 'adminPass': return {ok:false, error:'Bandomojoje versijoje administratoriaus slaptažodis visada „demo“.'};
+      case 'orgCreate': { const name=String(d.name||'').trim().replace(/\s+/g,' '); if(!name) return {ok:false,error:'Įrašykite vardą.'};
+        if(orgs.some(o=>o.name.toLowerCase()===name.toLowerCase())) return {ok:false,error:'Organizatorius tokiu vardu jau yra.'};
+        const o={id:'o'+uid(),name,password:gen(),at:new Date().toISOString().slice(0,10)}; setOrgs([...orgs,o]); return {ok:true,name,password:o.password}; }
+      case 'orgReset': { const o=orgs.find(x=>x.id===d.id); if(!o) return {ok:false,error:'Organizatorius nerastas'}; o.password=gen(); setOrgs(orgs); return {ok:true,name:o.name,password:o.password}; }
+      case 'orgDelete': setOrgs(orgs.filter(o=>o.id!==d.id)); return {ok:true};
       case 'save': {
-        if(d.token!=='demo') return {ok:false,error:'Reikia prisijungti'};
-        const t=d.t; const old=db[t.id];
+        if(!u) return {ok:false,error:'Reikia prisijungti'};
+        const t=copy(d.t); const old=db[t.id];
         if(old && old.version!==t.version) return {ok:false, conflict:true, error:'Turnyras ką tik pasikeitė (galbūt kažkas užsiregistravo). Duomenys perkrauti, pakartokite veiksmą.'};
+        const err=guardSave(old,t,u,thisMonth(),()=>({date:RATINGS.reitingo_data||'',male:RATINGS.male,female:RATINGS.female})); if(err) return {ok:false,error:err};
         t.version=(t.version||0)+1; db[t.id]=t; this.save(db); return {ok:true, t};
       }
-      case 'delete': if(d.token!=='demo') return {ok:false,error:'Reikia prisijungti'}; delete db[d.id]; this.save(db); return {ok:true};
+      case 'delete': if(!u) return {ok:false,error:'Reikia prisijungti'}; if(db[d.id] && !canEdit(db[d.id],u)) return {ok:false,error:'Šį turnyrą tvarko kitas organizatorius.'}; delete db[d.id]; this.save(db); return {ok:true};
       case 'unregister': {
         const t=db[d.id]; if(!t) return {ok:false,error:'Turnyras nerastas'};
         const r=checkUnregister(t,d); if(!r.ok) return r;
@@ -341,7 +394,7 @@ async function api(action, data={}){
   try{
     const res = await fetch(CONFIG.API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, ...data, token:session.token})});
     const j = await res.json();
-    if(j.error==='Reikia prisijungti' && session.token){ session.clear(); renderNav(); }
+    if((j.error==='Reikia prisijungti' || j.auth===false) && session.token){ session.clear(); renderNav(); toast('Prisijungimas baigėsi, prisijunkite iš naujo'); }
     return j;
   }catch(e){ return {ok:false, error:'Nepavyko susisiekti su serveriu. Patikrinkite internetą.'}; }
 }
@@ -533,6 +586,7 @@ async function route(){
     if(!parts.length) return renderList();
     if(parts[0]==='prisijungti') return renderLogin();
     if(parts[0]==='naujas') return renderEdit(null);
+    if(parts[0]==='organizatoriai') return renderOrgs();
     if(parts[0]==='lygos') return parts[1] ? renderLyga(parts[1], parts[2]||'') : renderLygos();
     if(parts[0]==='reitingai') return renderRatings(parts[1]||'');
     if(parts[0]==='t') return renderTournament(parts[1], parts[2]||'');
@@ -541,7 +595,27 @@ async function route(){
 }
 
 /* ================== SĄRAŠAS ================== */
-function topTabs(on){ return `<div class="tabs toptabs"><a href="#/" class="${on==='turnyrai'?'on':''}">Turnyrai</a><a href="#/lygos" class="${on==='lygos'?'on':''}">Lygos</a></div>`; }
+function topTabs(on){ return `<div class="tabs toptabs"><a href="#/" class="${on==='turnyrai'?'on':''}">Turnyrai</a><a href="#/lygos" class="${on==='lygos'?'on':''}">Lygos</a>${isBoss()?`<a href="#/organizatoriai" class="${on==='organizatoriai'?'on':''}">Organizatoriai</a>`:''}</div>`; }
+/* ================== ORGANIZATORIAI (tik administratoriui) ================== */
+async function renderOrgs(){
+  if(!isBoss()){ location.hash = isAdmin() ? '#/' : '#/prisijungti'; return; }
+  const r=await api('orgList'); if(!r.ok){ app.innerHTML=`<p class="empty">${esc(r.error)}</p>`; return; }
+  app.innerHTML=`<div class="band withtabs"><h1>Organizatoriai</h1><p class="sub">Kiekvienas organizatorius kuria ir tvarko tik savo turnyrus. Šį sąrašą matote tik jūs.</p>${topTabs('organizatoriai')}</div>
+  <form class="toolbar" style="margin-top:0" onsubmit="event.preventDefault();orgDo('orgCreate',{name:this.name.value},'Prisijungimas sukurtas')"><input name="name" placeholder="Vardas Pavardė" aria-label="Organizatoriaus vardas" required autocomplete="off" maxlength="60" style="min-width:240px"><button class="btn sm">Sukurti prisijungimą</button></form>
+  ${r.items.length?`<table class="orgt"><thead><tr><th>Organizatorius</th><th>Slaptažodis</th><th class="num hide-m">Turnyrai</th><th class="num hide-m">Sukurta</th><th></th></tr></thead><tbody>
+  ${r.items.map(o=>`<tr data-id="${esc(o.id)}" data-name="${esc(o.name)}"><td><b>${esc(o.name)}</b></td><td><code class="pw">${esc(o.password)}</code></td><td class="num hide-m">${o.count}</td><td class="num mut hide-m">${esc(o.at)}</td><td class="r orgact"><button class="btn sm" onclick="copyAccess(this)">Kopijuoti</button> <button class="btn sm ghost" onclick="orgReset(this)">Keisti</button> <button class="btn sm danger" onclick="orgDelete(this)">Panaikinti</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Organizatorių dar nėra.</p>'}
+  <h2 class="sec">Mano slaptažodis</h2><div class="toolbar" style="margin-top:0"><code class="pw">${esc(r.mine||'')}</code><button class="btn sm ghost" type="button" onclick="adminPass()">Keisti</button></div>`;
+}
+async function orgDo(action,data,msg){ const r=await api(action,data); if(!r.ok){ toast(r.error); return; } if(r.token) session.set(r.token,session.who,'admin'); await renderOrgs(); toast(msg); }
+function orgReset(b){ const x=b.closest('tr').dataset; if(confirm(x.name+': sukurti naują slaptažodį? Senasis iškart nustos galioti.')) orgDo('orgReset',{id:x.id},'Slaptažodis pakeistas'); }
+function orgDelete(b){ const x=b.closest('tr').dataset; if(confirm(x.name+': panaikinti prisijungimą? Jo turnyrai liks, juos tvarkysite jūs.')) orgDo('orgDelete',{id:x.id},'Prisijungimas panaikintas'); }
+function adminPass(){ if(confirm('Sukurti jums naują slaptažodį? Senasis iškart nustos galioti.')) orgDo('adminPass',{},'Jūsų slaptažodis pakeistas'); }
+async function copyAccess(b){ const t=location.origin+location.pathname+'#/prisijungti\nSlaptažodis: '+b.closest('tr').querySelector('.pw').textContent; try{ await navigator.clipboard.writeText(t); b.textContent='Nukopijuota'; setTimeout(()=>b.textContent='Kopijuoti',2000); }catch(e){ prompt('Nukopijuokite:',t.replace('\n',' ')); } }
+async function fillOwner(){   // administratorius gali perduoti turnyrą kitam organizatoriui
+  const s=document.getElementById('owner'); if(!s) return; const r=await api('orgList'); if(!r.ok) return;
+  s.innerHTML='<option value="">Administratorius</option>'+r.items.map(o=>`<option value="${esc(o.id)}" ${o.id===T.owner?'selected':''}>${esc(o.name)}</option>`).join(''); s.disabled=false;
+}
+async function setOwner(v){ T.owner=v||null; await saveT('Organizatorius pakeistas'); }
 /* ================== LYGOS (juodraštis) ==================
    Sezonas → lygos (vyrai / moterys) → komandos, komandų rungtynės, lentelė.
    Duomenys viename įraše „_lygos“. */
@@ -561,18 +635,18 @@ function demoLygos(){
     players:[['Tomas Stremauskas','Paulius Raila','Justas Maciulevičius'],['Rasa Macevičiūtė','Pavelas Liulys','Česlovas Tarleckis'],['Egidijus Kadiša','Vytautas Jašinskas','Kęstas Dobilas'],['Arūnas Žiginskas','Audrius Kulbokas','Gintas Petrauskas']][i]}));
   const empty=(id,name)=>({id, name, gender:'mixed', season:seasonOf(), rules:'', regOpen:true, stage:'I etapas', teams:[], matches:[]});
   return [empty('dl2','Studentų lyga'), empty('dl3','Senjorų lyga'), empty('dl4','Šeimų lyga'), {id:'dl1', name:'Įmonių lyga', gender:'mixed', season:seasonOf(), rules:'', regOpen:true, stage:'I etapas', teams,
-    matches:[{id:'m1',date:'2027-01-15',a:'dt0',b:'dt1',r:'4:2',table:'1'},{id:'m2',date:'2027-01-15',a:'dt2',b:'dt3',r:'3:4',table:'2'},{id:'m3',date:'2027-02-12',a:'dt0',b:'dt2',r:'',table:'1'},{id:'m4',date:'2027-02-12',a:'dt1',b:'dt3',r:'',table:'2'}]}];
+    matches:[{id:'m1',date:'2027-01-15',a:'dt0',b:'dt1',r:'4:2'},{id:'m2',date:'2027-01-15',a:'dt2',b:'dt3',r:'3:4'},{id:'m3',date:'2027-02-12',a:'dt0',b:'dt2',r:''},{id:'m4',date:'2027-02-12',a:'dt1',b:'dt3',r:''}]}];
 }
 const lgTabs = (lg,on) => { const tb=[]; if(lg.regOpen) tb.push(['registracija','Registracija']); tb.push(['','Komandos'],['varzybos','Varžybos'],['lentele','Lentelė']);
-  if(isAdmin() && lg.regOpen) tb.splice(0,1);
+  if(isBoss() && lg.regOpen) tb.splice(0,1);
   return `<div class="tabs">${tb.map(([k,l])=>`<a href="#/lygos/${lg.id}/${k}" class="${k===on?'on':''}">${l}</a>`).join('')}</div>`; };
 async function renderLygos(){
   app.innerHTML='<p class="empty">Kraunama…</p>'; await loadLygos();
-  const season=seasonOf(), adm=isAdmin();
+  const season=seasonOf(), adm=isBoss();
   const block=(g,title)=>{ const ls=LG.leagues.filter(l=>l.gender===g && l.season===season);
-    return `${title?`<h2 class="sec">${title}</h2>`:'<div style="height:8px"></div>'}${ls.length?`<table><thead><tr><th>Lyga</th><th class="num">Komandos</th><th>Nuostatai</th><th></th></tr></thead><tbody>
-    ${ls.map(l=>`<tr><td><a href="#/lygos/${l.id}${l.regOpen&&!adm?'/registracija':''}"><b>${esc(l.name)}</b></a></td><td class="num">${l.teams.length}</td>
-      <td>${l.rules?`<a href="${esc(l.rules)}" target="_blank" rel="noopener">Nuostatai</a>`:'<span class="mut">–</span>'}</td>
+    return `${title?`<h2 class="sec">${title}</h2>`:'<div style="height:8px"></div>'}${ls.length?`<table><thead><tr><th>Lyga</th><th class="num">Komandos</th><th class="hide-m">Nuostatai</th><th></th></tr></thead><tbody>
+    ${ls.map(l=>`<tr><td class="lgn"><a style="text-decoration:none" href="#/lygos/${l.id}${l.regOpen&&!adm?'/registracija':''}"><b>${esc(l.name)}</b></a>${shareButton('lyga:'+l.id,'green')}</td><td class="num">${l.teams.length}</td>
+      <td class="hide-m">${l.rules?`<a href="${esc(l.rules)}" target="_blank" rel="noopener">Nuostatai</a>`:'<span class="mut">–</span>'}</td>
       <td class="lgact">${l.regOpen?`<a href="#/lygos/${l.id}/registracija">Registracija</a>`:''}<a href="#/lygos/${l.id}/lentele">Lentelė</a><a href="#/lygos/${l.id}">Komandos</a><a href="#/lygos/${l.id}/varzybos">Varžybos</a></td></tr>`).join('')}
     </tbody></table>`:'<p class="mut">Šį sezoną lygų nėra.</p>'}`; };
   app.innerHTML=`<div class="band withtabs"><h1>Stalo teniso <em>lygos</em></h1>
@@ -601,8 +675,8 @@ function lgStandings(lg){
 async function renderLyga(id, tab){
   app.innerHTML='<p class="empty">Kraunama…</p>'; await Promise.all([loadLygos(), loadRatings()]);
   const lg=LG.leagues.find(l=>l.id===id); if(!lg){ app.innerHTML='<p class="empty">Lyga nerasta.</p>'; return; }
-  if(tab==='registracija' && (!lg.regOpen || isAdmin())) tab='';
-  const adm=isAdmin(), f=n=>String(n).replace('.',',');
+  if(tab==='registracija' && (!lg.regOpen || isBoss())) tab='';
+  const adm=isBoss(), f=n=>String(n).replace('.',',');
   const head=`<div class="band withtabs"><div class="kicker">${esc(lg.season)} sezonas${lg.gender==='female'?' · Moterys':lg.gender==='male'?' · Vyrai':''}</div><h1>${esc(lg.name)}</h1>
     <div class="meta"><span>${lg.teams.length} komand${lg.teams.length===1?'a':'os'}</span>${lg.rules?` · <a href="${esc(lg.rules)}" target="_blank" rel="noopener">Nuostatai</a>`:''}</div>${lgTabs(lg,tab)}</div>`;
   const admBox = adm ? `<div class="admin-box"><div class="kicker">Organizatoriui</div><div class="toolbar ctl">
@@ -625,12 +699,12 @@ async function renderLyga(id, tab){
     const opts=sel=>lg.teams.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
     body=`${adm&&lg.teams.length>1?`<form class="toolbar ctl" style="margin-bottom:18px" onsubmit="event.preventDefault();lgAddMatch('${lg.id}',this)">
       <input name="date" type="date" required style="width:auto"><select name="a" class="sc">${opts()}</select><span class="mut">–</span><select name="b" class="sc">${opts(lg.teams[1].id)}</select>
-      <input name="table" placeholder="Stalas" style="width:80px"><button class="btn sm">+ Pridėti varžybas</button></form>`:''}
-    ${lg.matches.length?`<table><thead><tr><th>Data</th><th>Komanda 1</th><th class="num">Rezultatas</th><th>Komanda 2</th><th class="num">Stalas</th>${adm?'<th></th>':''}</tr></thead><tbody>
+      <button class="btn sm">+ Pridėti varžybas</button></form>`:''}
+    ${lg.matches.length?`<table class="vart"><thead><tr><th>Data</th><th>Komanda 1</th><th class="num">Rezultatas</th><th>Komanda 2</th>${adm?'<th></th>':''}</tr></thead><tbody>
     ${[...lg.matches].sort((x,y)=>x.date.localeCompare(y.date)).map(m=>{ const [x,y]=(m.r||'').split(':').map(Number);
       return `<tr><td class="mut">${esc(m.date)}</td><td${x>y?' style="font-weight:600"':''}>${esc(lgTeam(lg,m.a).name)}</td>
       <td class="num">${adm?`<input value="${esc(m.r||'')}" placeholder="–" style="width:64px;text-align:center" onchange="lgSetRes('${lg.id}','${m.id}',this.value)">`:(m.r?`<b>${esc(m.r)}</b>`:'<span class="mut">–</span>')}</td>
-      <td${y>x?' style="font-weight:600"':''}>${esc(lgTeam(lg,m.b).name)}</td><td class="num mut">${esc(m.table||'')}</td>
+      <td${y>x?' style="font-weight:600"':''}>${esc(lgTeam(lg,m.b).name)}</td>
       ${adm?`<td><button class="btn sm ghost" onclick="lgDelMatch('${lg.id}','${m.id}')">Šalinti</button></td>`:''}</tr>`; }).join('')}</tbody></table>`:'<p class="empty">Varžybų dar nėra.</p>'}`;
   } else if(tab==='lentele'){
     const st=lgStandings(lg);
@@ -660,7 +734,7 @@ async function lgToggleReg(id){ const l=lgFind(id); l.regOpen=!l.regOpen; await 
 async function lgEditRules(id){ const l=lgFind(id); const v=prompt('Nuostatų nuoroda:', l.rules||''); if(v===null) return; l.rules=v.trim(); await saveLygos('Išsaugota'); }
 async function lgDelete(id){ if(!confirm('Ištrinti lygą su visomis komandomis ir varžybų rezultatais?')) return; LG.leagues=LG.leagues.filter(l=>l.id!==id); const r=await api('save',{t:LG}); if(r.ok){ LG=r.t; location.hash='#/lygos'; } }
 async function lgDelTeam(id,tid){ const l=lgFind(id); if(!confirm('Šalinti komandą?')) return; l.teams=l.teams.filter(t=>t.id!==tid); l.matches=l.matches.filter(m=>m.a!==tid&&m.b!==tid); await saveLygos('Komanda pašalinta'); }
-async function lgAddMatch(id,f){ const l=lgFind(id); if(f.a.value===f.b.value){ toast('Pasirinkite dvi skirtingas komandas'); return; } l.matches.push({id:uid(), date:f.date.value, a:f.a.value, b:f.b.value, table:f.table.value.trim(), r:''}); await saveLygos('Varžybos pridėtos'); }
+async function lgAddMatch(id,f){ const l=lgFind(id); if(f.a.value===f.b.value){ toast('Pasirinkite dvi skirtingas komandas'); return; } l.matches.push({id:uid(), date:f.date.value, a:f.a.value, b:f.b.value, r:''}); await saveLygos('Varžybos pridėtos'); }
 async function lgDelMatch(id,mid){ const l=lgFind(id); l.matches=l.matches.filter(m=>m.id!==mid); await saveLygos('Varžybos pašalintos'); }
 async function lgSetRes(id,mid,v){ v=v.replace(/[^\d:]/g,'').replace(/^(\d+)(\d)$/,'$1:$2'); if(v && !/^\d+:\d+$/.test(v)){ toast('Rezultatą rašykite taip: 4:2'); return; } lgFind(id).matches.find(m=>m.id===mid).r=v; await saveLygos('Rezultatas išsaugotas'); }
 async function renderList(){
@@ -696,14 +770,14 @@ async function doLogin(e){
   e.preventDefault(); document.getElementById('lerr').textContent='Tikrinama…';
   const r=await api('login',{password:document.getElementById('pw').value});
   if(!r.ok){document.getElementById('lerr').textContent=r.error; return}
-  session.set(r.token, r.who); toast('Sveiki, '+r.who); location.hash='#/';
+  session.set(r.token, r.who, r.role); toast('Sveiki, '+r.who); location.hash='#/';
 }
 
 /* ================== TURNYRO KŪRIMAS / REDAGAVIMAS ================== */
 async function renderEdit(id){
   if(!isAdmin()){location.hash='#/prisijungti';return}
   let t={id:uid()+uid(), name:'', date:new Date().toISOString().slice(0,10), time:'18:00', place:'', address:'', gender:'bendras', maxPlayers:16, minRank:'', ratingPts:true, system:'groups', bestOf:3, coef:1, rulesUrl:'', about:'', status:'registracija', carryOver:true, players:[], version:0};
-  if(id){ const r=await api('get',{id}); if(!r.ok){app.innerHTML=esc(r.error);return} t=r.t; }
+  if(id){ const r=await api('get',{id}); if(!r.ok){app.innerHTML=esc(r.error);return} if(!r.can){location.hash='#/t/'+id;return} t=r.t; }
   window._edit=t;
   const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
   app.innerHTML=`<div class="band"><div class="kicker">${id?'Redaguoti':'Naujas turnyras'}</div><h1>${id?esc(t.name):'Naujas turnyras'}</h1></div>
@@ -791,9 +865,9 @@ async function renderTournament(id, tab){
   if(tab==='redaguoti') return renderEdit(id);
   const [r] = await Promise.all([api('get',{id}), loadRatings(), loadRDoc(true)]);
   if(!r.ok){app.innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
-  T=r.t; T.players=T.players||[]; if(T.rtype==='vietinis') await loadAll(true); applyStartRatings(T); fixTokens(T); ensureLstaSnap();
+  T=r.t; TCAN=!!r.can; T.players=T.players||[]; if(T.rtype==='vietinis') await loadAll(true); applyStartRatings(T); fixTokens(T); ensureLstaSnap();
   const hasGroups=T.system==='groups' && T.groups && T.groups.length;
-  const regOpen=T.status==='registracija' && !isAdmin();   // organizatoriui registracijos skilties nereikia
+  const regOpen=T.status==='registracija' && !canT();   // organizatoriui registracijos skilties nereikia
   if(tab==='' || (tab==='registracija' && !regOpen)) tab = regOpen ? 'registracija' : 'zaidejai';
   const tabs = regOpen ? [['registracija','Registracija'],['zaidejai','Žaidėjai']] : [['zaidejai','Žaidėjai']];
   if(hasGroups) tabs.push(['pogrupiai','Pogrupiai']);
@@ -816,7 +890,7 @@ async function renderTournament(id, tab){
   else if(tab==='vietos') body=viewPlaces();
   app.innerHTML=head+body;
   if(tab==='registracija') initRegister();
-  if(tab==='zaidejai' && isAdmin()) initAdminSuggest();
+  if(tab==='zaidejai' && canT()){ initAdminSuggest(); fillOwner(); }
   if(tab==='lentele') requestAnimationFrame(drawBracketLines);
 }
 async function saveT(msg){
@@ -828,20 +902,20 @@ const pname = (id) => id===null ? '<span class="x">X</span>' : isTok(id) ? `<spa
 
 /* --- Žaidėjai --- */
 function viewPlayers(){
-  const ps=sortedPlayers(T); const adm=isAdmin();
+  const ps=sortedPlayers(T); const adm=canT();
   let h='';
   if(adm) h+=adminPanel()+`
   <div class="addp"><button class="btn sm" type="button" onclick="toggleAdd(true)">+ Pridėti žaidėją</button></div>
   <form class="toolbar addp" id="addf" onsubmit="addPlayer(event)" ${window._addOpen?'':'hidden'}>
     <span class="sgw" style="display:inline-block;min-width:260px"><input name="name" id="aname" placeholder="Vardas Pavardė" required autocomplete="off" autocapitalize="words" oninput="capWords(this)"></span>
     <select name="gender"><option value="male">Vyras</option><option value="female">Moteris</option></select>
-    <input name="rating" id="arating" type="number" min="1" placeholder="Taškai" style="width:120px" oninput="this.dataset.manual=this.value?'1':''">
+    <input name="rating" id="arating" type="number" min="1" placeholder="Taškai" ${canRate()?'':'disabled title="LSTA taškus įrašo sistema"'} style="width:120px" oninput="this.dataset.manual=this.value?'1':''">
     <button class="btn sm plusbtn" title="Pridėti" aria-label="Pridėti">+</button>
     <button class="btn sm ghost" type="button" onclick="toggleAdd(false)">Atšaukti</button>
   </form>`;
   if(!ps.length) return h+'<p class="empty">Dar niekas neužsiregistravo.</p>';
   h+=`<table><thead><tr><th class="num">#</th><th class="num">Reit.</th><th>Vardas Pavardė</th><th class="hide-m">Turnyras</th><th class="hide-m">Data</th>${adm?'<th class="hide-m">Kontaktai</th><th></th>':''}</tr></thead><tbody>
-  ${ps.map((p,i)=>`<tr><td class="num mut">${i+1}</td><td class="num">${adm?`<input class="rinp" style="width:84px;padding:4px 6px" type="number" step="0.5" value="${p.rating}" onchange="setRating('${p.id}',this.value)">`:p.rating}</td><td><b>${esc(p.name)}</b></td><td class="hide-m mut">${esc(T.name)}</td><td class="hide-m mut" style="white-space:nowrap">${esc(T.date)}</td>
+  ${ps.map((p,i)=>`<tr><td class="num mut">${i+1}</td><td class="num">${canRate()?`<input class="rinp" style="width:84px;padding:4px 6px" type="number" step="0.5" value="${p.rating}" onchange="setRating('${p.id}',this.value)">`:p.rating}</td><td><b>${esc(p.name)}</b></td><td class="hide-m mut">${esc(T.name)}</td><td class="hide-m mut" style="white-space:nowrap">${esc(T.date)}</td>
   ${adm?`<td class="hide-m mut" style="font-size:13px">${esc(p.contact)}</td><td class="r"><button class="btn sm danger" onclick="removePlayer('${p.id}')">Šalinti</button></td>`:''}</tr>`).join('')}
   </tbody></table>`;
   return h;
@@ -853,6 +927,7 @@ function adminPanel(){
     <a class="btn sm ghost" href="#/t/${T.id}/redaguoti">Redaguoti turnyrą</a>
     <select class="sc" onchange="setStatus(this.value)">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${k===T.status?'selected':''}>${l}</option>`).join('')}</select>
     <button class="btn sm dark" onclick="deleteT()">Ištrinti turnyrą</button>
+    ${isBoss()?`<label style="margin:0">Organizatorius</label><select class="sc" id="owner" disabled onchange="setOwner(this.value)"><option>…</option></select>`:''}
   </div>
   <div class="toolbar ctl"><select class="sc" title="Varžybų sistema" onchange="setSystem(this)">${Object.entries(SYSTEM).map(([k,l])=>`<option value="${k}" ${k===T.system?'selected':''}>${l}</option>`).join('')}</select>
     ${T.system==='groups' ? `<label style="margin:0">Pogrupių skaičius</label><input id="ng" class="sc" type="number" min="1" value="${suggestGroups(T.players.length)}" style="width:64px">` : ''}
@@ -885,7 +960,8 @@ async function addPlayer(e){
   if(T.players.some(p=>norm(p.name)===norm(name))){toast('Toks žaidėjas jau yra');return}
   const rr=findRating(name,f.gender); const own=+String(f.rating).replace(',','.')>0;
   const rating= own ? +String(f.rating).replace(',','.') : rr.rating;
-  T.players.push({id:uid(),name,gender:f.gender,contact:'',rating,points: rr.found?rr.points:null,at:new Date().toISOString()});
+  const hand = own && canRate() && !!document.getElementById('arating').dataset.manual;   // taškai įrašyti ranka – kitaip sistema juos perrašytų
+  T.players.push({id:uid(),name,gender:f.gender,contact:'',...(hand?{manual:true}:{}),rating,points: rr.found?rr.points:null,at:new Date().toISOString()});
   window._addOpen=true;
   await saveT(own||rr.found ? 'Pridėta, reitingas '+rating : 'Pridėta, LSTA reitinge nerasta: 0 taškų');
 }
@@ -1024,6 +1100,7 @@ function pickSugg(v){
 const SHARE_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>';
 const shareButton = (id='', cls='') => `<span class="sharew" onclick="event.stopPropagation()"><button type="button" class="sharebtn ${cls}" title="Dalintis" onclick="toggleShare(this,'${id}')">${SHARE_ICON}</button></span>`;
 function shareData(id){
+  if(String(id).startsWith('lyga:')){ const l=LG.leagues.find(x=>x.id===id.slice(5)); return {title:l.name, url:location.origin+location.pathname+'#/lygos/'+l.id+(l.regOpen?'/registracija':''), text: l.regOpen ? `Kviečiu į stalo teniso lygą „${l.name}“ (${l.season} sezonas). Komandų registracija:` : `Stalo teniso lyga „${l.name}“ (${l.season} sezonas):`}; }
   const t = id ? (window._listItems||{})[id] : T;
   const url=location.origin+location.pathname+'#/t/'+t.id;
   const when=`${t.date}${t.time?' '+t.time:''}`;
@@ -1036,7 +1113,7 @@ function toggleShare(btn,id){
   const items=[
     navigator.share && mobile ? ['Kitos programos…', '#', 'native'] : null,
     ['WhatsApp', 'https://wa.me/?text='+e(text+' '+url)],
-    ['Viber', 'viber://forward?text='+e(text+' '+url)],
+    ['Viber', 'viber://forward?text='+e(text+' '+url), 'viber'],
     ['Messenger', mobile ? 'fb-messenger://share/?link='+e(url) : '#', mobile?'':'copy-messenger'],
     ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u='+e(url)],
     ['Gmail', 'https://mail.google.com/mail/?view=cm&fs=1&su='+e(title)+'&body='+e(text+'\n\n'+url)],
@@ -1044,10 +1121,11 @@ function toggleShare(btn,id){
     ['Kopijuoti nuorodą', '#', 'copy'],
   ].filter(Boolean);
   const m=document.createElement('div'); m.className='sharemenu';
-  m.innerHTML=items.map(([l,h,a])=>`<a href="${h}" ${a?`data-a="${a}"`:'target="_blank" rel="noopener"'}>${l}</a>`).join('');
+  m.innerHTML=items.map(([l,h,a])=>`<a href="${h}" ${a?`data-a="${a}"`:/^https:/.test(h)?'target="_blank" rel="noopener"':''}>${l}</a>`).join('');   // programėlių nuorodos (viber:, mailto:) – be naujo lango, kitaip lieka tuščias langas
   m.addEventListener('click',async ev=>{
     const a=ev.target.closest('a'); if(!a) return; const act=a.dataset.a;
-    if(act){ ev.preventDefault();
+    if(act==='viber'){ try{ navigator.clipboard.writeText(text+' '+url).then(()=>toast('Atidaromas Viber. Jei neatsidaro – kvietimas nukopijuotas, įklijuokite jį pokalbyje'),()=>{}); }catch(_){} }
+    else if(act){ ev.preventDefault();
       if(act==='native'){ try{await navigator.share({title,text,url})}catch(_){} }
       else { try{await navigator.clipboard.writeText(url)}catch(_){prompt('Nukopijuokite nuorodą:',url)} toast(act==='copy-messenger'?'Nuoroda nukopijuota – įklijuokite ją Messenger pokalbyje':'Nuoroda nukopijuota'); if(act==='copy-messenger') window.open('https://www.messenger.com/','_blank'); }
     }
@@ -1089,22 +1167,22 @@ function rrBlock(title, ids, matches, ctx, placeOffset=0){
   const P=pmap(T); const order= gi>=0 ? groupOrder(T.groups[gi], P) : rankIds(ids, matches, P); const S=stats(ids,matches);
   const place=Object.fromEntries(order.map((id,i)=>[id,i+1+placeOffset]));
   const done=matches.length && matches.every(m=>m.r);
-  const posCell = (id,i) => (isAdmin() && gi>=0)
+  const posCell = (id,i) => (canT() && gi>=0)
     ? `<select class="mvsel plsel" title="Pakeisti eilės numerį" onchange="swapPos(${gi},'${id}',this.value-1)">${ids.map((_,k)=>`<option value="${k+1}" ${k===i?'selected':''}>${k+1}</option>`).join('')}</select>`
     : i+1;
-  const mv = id => (isAdmin() && gi>=0 && T.groups.length>1)
+  const mv = id => (canT() && gi>=0 && T.groups.length>1)
     ? `<select class="mvsel" title="Perkelti į kitą pogrupį" onchange="movePlayer(${gi},'${id}',+this.value)">${T.groups.map((g,j)=>`<option value="${j}" ${j===gi?'selected':''}>${j+1} pogrupis</option>`).join('')}</select>` : '';
-  const hasMv = isAdmin() && gi>=0 && T.groups.length>1;
+  const hasMv = canT() && gi>=0 && T.groups.length>1;
   const cell=(a,b)=>{const m=matches.find(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)); if(!m||!m.r) return ''; const r=m.a===a?m.r:flip(m.r); const p=parseRes({r}); return p.wo?`${p.a}:${p.b}<sup class="mut">bž</sup>`:`${p.a}:${p.b}`};
   return `<div>
   <table class="cross"><thead><tr><th class="nm gth" colspan="2">${esc(title)}</th>${ids.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>T</th><th class="plh">V</th>${hasMv?'<th class="mvh">Perkelti</th>':''}</tr></thead><tbody>
   ${ids.map((a,i)=>`<tr><td class="num mut">${posCell(a,i)}</td><td class="nm">${pname(a)}</td>${ids.map(b=>a===b?'<td class="x">#</td>':`<td>${cell(a,b)}</td>`).join('')}<td class="pts">${S[a].pts}</td><td class="pl">${S[a].played||done?place[a]:''}</td>${hasMv?`<td class="mvc">${mv(a)}</td>`:''}</tr>`).join('')}
   </tbody></table>
-  ${matches.length && isAdmin()?`<div class="mbox"><table class="matches"><thead><tr><th class="num"></th><th>Žaidėjas 1</th><th>Žaidėjas 2</th><th class="r">Rez.</th></tr></thead><tbody>${matches.map((m,i)=>matchRow(m,i,ctx)).join('')}</tbody></table></div>`:''}</div>`;
+  ${matches.length && canT()?`<div class="mbox"><table class="matches"><thead><tr><th class="num"></th><th>Žaidėjas 1</th><th>Žaidėjas 2</th><th class="r">Rez.</th></tr></thead><tbody>${matches.map((m,i)=>matchRow(m,i,ctx)).join('')}</tbody></table></div>`:''}</div>`;
 }
 function matchRow(m,i,ctx){
   const p=parseRes(m); const wa=p&&p.a>p.b, wb=p&&p.b>p.a;
-  const res = (isTok(m.a)||isTok(m.b)) ? '<span class="mut">laukiama</span>' : isAdmin() ? scoreSelect(m.r, `setScore('${ctx}','${m.id}',this.value)`) : `<span class="res">${p?`${p.a}:${p.b}${p.wo?' <span class="mut">bž</span>':''}`:'<span class="mut">–</span>'}</span>`;
+  const res = (isTok(m.a)||isTok(m.b)) ? '<span class="mut">laukiama</span>' : canT() ? scoreSelect(m.r, `setScore('${ctx}','${m.id}',this.value)`) : `<span class="res">${p?`${p.a}:${p.b}${p.wo?' <span class="mut">bž</span>':''}`:'<span class="mut">–</span>'}</span>`;
   return `<tr class="${p?'done':''}"><td class="num mut">${i+1}</td><td class="${wa?'w':''}">${pname(m.a)}</td><td class="${wb?'w':''}">${pname(m.b)}</td><td class="r">${m.carried?'<span class="mut" title="Rezultatas perkeltas iš pogrupio" style="font-size:11px;margin-right:8px;white-space:nowrap">iš pogrupio</span>':''}${res}</td></tr>`;
 }
 function scoreSelect(v, on, a, b){
@@ -1144,7 +1222,7 @@ function scoreMenu(e, sel){
 function scoreShort(sel){ [...sel.options].forEach(o=>o.text=o.dataset.s); }
 function viewGroups(){
   let h='';
-  if(isAdmin()){
+  if(canT()){
     const done=T.groups.every(g=>g.matches.every(m=>m.r));
     h+=`<div class="admin-box"><div class="kicker">Organizatoriui</div><div class="toolbar">
       <span class="mut" style="font-size:13px">Rezultatą pasirinkite prie kiekvienos partijos. „bž" – be žaidimo (varžovas neatvyko).</span></div>
@@ -1154,12 +1232,12 @@ function viewGroups(){
       <button class="btn sm" onclick="genFinals()" ${done?'':'title="Dar ne visi rezultatai suvesti"'}>${T.finals?'Sudaryti finalus iš naujo':'Sudaryti finalus'}</button>
       ${done?'':'<span class="mut" style="font-size:13px">Dar ne visi pogrupiai baigti. Jų vietos finaluose užsipildys pačios, kai bus suvesti visi to pogrupio rezultatai.</span>'}</div>`:''}</div>`;
   }
-  return h+`<div class="groups ${isAdmin()?'':'pub'}" style="--cols:${Math.min(4,T.groups.length)}">${T.groups.map((g,gi)=>rrBlock(String(g.name).replace(/^(?:Pogrupis #(\d+)|#(\d+) pogrupis)$/,(m,a,b)=>(a||b)+' pogrupis'),g.players,g.matches,'g'+gi)).join('')}</div>`;
+  return h+`<div class="groups ${canT()?'':'pub'}" style="--cols:${Math.min(4,T.groups.length)}">${T.groups.map((g,gi)=>rrBlock(String(g.name).replace(/^(?:Pogrupis #(\d+)|#(\d+) pogrupis)$/,(m,a,b)=>(a||b)+' pogrupis'),g.players,g.matches,'g'+gi)).join('')}</div>`;
 }
 function viewFinal(i){
   const f=(T.finals||[])[i]; if(!f) return '<p class="empty">Finalas dar nesudarytas.</p>';
   const off = T.finals.slice(0,i).reduce((s,x)=>s+x.players.length,0);
-  const fmt = isAdmin() ? ` <select class="sc ffsel" style="margin-left:12px" title="Finalo sistema" onchange="setFinalFmt(${i},this.value)"><option value="tree" ${f.tree?'selected':''}>Vieno minuso sistema</option><option value="rr" ${f.tree?'':'selected'}>Visi su visais</option></select>` : '';
+  const fmt = canT() ? ` <select class="sc ffsel" style="margin-left:12px" title="Finalo sistema" onchange="setFinalFmt(${i},this.value)"><option value="tree" ${f.tree?'selected':''}>Vieno minuso sistema</option><option value="rr" ${f.tree?'':'selected'}>Visi su visais</option></select>` : '';
   return `<p class="mut">Žaidžiama dėl ${off+1}–${off+f.players.length} vietų.${fmt}</p>`+(f.tree?treeView(f,i,off):rrBlock(f.name,f.players,f.matches,'f'+i,off));
 }
 // kiekvienam finalui atskirai: vieno minuso (medis) arba visi su visais
@@ -1175,7 +1253,7 @@ function treeView(f, fi, off){
   const tr=f.tree;
   if(!tr.matches.length) return `<div class="gtitle">${esc(f.name)}</div><p>${f.players.map(pname).join(', ')}</p>`;
   const {view}=resolveBracket(tr); const V=Object.fromEntries(view.map(v=>[v.m.id,v])); const M=Object.fromEntries(tr.matches.map(m=>[m.id,m]));
-  const R=Math.max(...tr.matches.map(m=>m.round)); const adm=isAdmin();
+  const R=Math.max(...tr.matches.map(m=>m.round)); const adm=canT();
   // dydis parenkamas pagal langą, kad visas medis tilptų viename ekrane
   const desk=innerWidth>640, availW=Math.min(1680, innerWidth-64), availH=innerHeight-150;
   const W = desk ? Math.max(adm?185:140, Math.min(adm?250:220, Math.floor((availW-80)/(R+1)))) : (adm?220:190);
@@ -1242,7 +1320,7 @@ function viewBracket(){
   const card=v=>{
     const {m,a,b,o}=v; const bye=o&&o.bye;
     const p=parseRes(m);
-    const sel = isAdmin() && !bye && a!==undefined && b!==undefined ? scoreSelect(m.r, `setScore('b','${m.id}',this.value)`, a, b) : '';
+    const sel = canT() && !bye && a!==undefined && b!==undefined ? scoreSelect(m.r, `setScore('b','${m.id}',this.value)`, a, b) : '';
     const side=(id,score,won,k)=>`<div class="p ${won?'w':''}" data-s="${k}"><span class="n">${id===undefined?'<span class="mut">…</span>':pname(id)}</span><span>${score??''}</span></div>`;
     return `<div class="mcard ${bye?'bye':''}" data-mid="${m.id}"><div class="lbl"><span>#${m.no}</span><span>${lbl(m)}</span></div>
       ${side(a,p&&!bye?p.a:'',o&&o.w===a&&a!=null,'A')}${side(b,p&&!bye?p.b:'',o&&o.w===b&&b!=null,'B')}${sel?`<div style="margin-top:6px">${sel}</div>`:''}</div>`;
@@ -1546,13 +1624,13 @@ async function renderRatings(m){
     if(adm){ const nx=addMonth(cur), pv=rank(localTable(nx)), nowC=new Map(rank(localTable(cur)).map(e=>[norm(e.name),e.pts]));
       const ch=pv.filter(e=>nowC.get(norm(e.name))!==e.pts);
       loc+=`<div class="admin-box" style="margin-top:22px"><div class="kicker">Organizatoriui</div>
-        <p class="mut" style="font-size:13px">Šio mėnesio turnyrų pokyčiai bus įskaityti ir paskelbti <b>${nx}-01</b>. ${ch.length?'Peržiūra (matote tik jūs):':'Kol kas pokyčių nėra.'}</p>
+        <p class="mut" style="font-size:13px">Šio mėnesio turnyrų pokyčiai bus įskaityti ir paskelbti <b>${nx}-01</b>. ${ch.length?'Peržiūra (mato tik organizatoriai):':'Kol kas pokyčių nėra.'}</p>
         ${ch.length?`<table><tbody>${ch.map(e=>{const o=nowC.get(norm(e.name))||0, d=r2(e.pts-o); return `<tr><td>${esc(e.name)}</td><td class="num mut">${f(o)}</td><td class="num">${f(e.pts)}</td><td class="num" style="color:${d>0?'#1a8a1a':'#c0002a'}">${d>0?'+':''}${f(d)}</td></tr>`;}).join('')}</tbody></table>`:''}
       </div>`; }
   }
   // LSTA: kiekvieno baigto mėnesio mūsų turnyrų pokyčiai
   const lt=(ALLT||[]).filter(t=>t.rtype!=='vietinis');
-  const lmonths=[...new Set(lt.map(t=>monthOf(t.date)))].filter(x=>x && (x<cur || adm)).sort().reverse();
+  const lmonths=[...new Set(lt.map(t=>monthOf(t.date)))].filter(x=>x && (x<cur || isBoss())).sort().reverse();
   const lstaBlock=x=>{ const agg=new Map();
     lt.filter(t=>monthOf(t.date)===x).forEach(t=>Object.values(tourDeltas(t,p=>startPoints(p,t))).forEach(e=>{ if(!e.played) return; const k=norm(e.p.name);
       const a=agg.get(k)||{name:e.p.name, start:e.start, d:0}; a.d=r2(a.d+e.d); agg.set(k,a); }));
@@ -1562,7 +1640,7 @@ async function renderRatings(m){
     ${rows.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td class="num mut">${f(a.start)}</td><td class="num" style="color:${a.d>0?'#1a8a1a':a.d<0?'#c0002a':'inherit'}">${a.d>0?'+':''}${f(a.d)}</td><td class="num">${f(r2(Math.max(0,a.start+a.d)))}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Sužaistų partijų nėra.</p>'}`; };
   app.innerHTML=`<div class="band"><h1>Reitingai</h1><p class="sub">Reitingai perskaičiuojami kiekvieno mėnesio 1 d. Visi mėnesio turnyrai žaidžiami su mėnesio pradžios taškais, o jų pokyčiai susumuojami ir paskelbiami kito mėnesio 1 d.</p></div>
   <h2 class="sec">Vietinis reitingas</h2>
-  ${adm?`<div class="addp"><button class="btn sm ghost pinkb" type="button" onclick="document.getElementById('lrfile').click()">${L?'Įkelti naują sąrašą':'Įkelti vietinio reitingo sąrašą'}</button><input type="file" id="lrfile" hidden accept="image/*,application/pdf,.csv,.txt,.xlsx,.xls" onchange="onLocalFile(this)"></div>`:''}
+  ${adm?`<div class="addp"><button class="btn sm ghost pinkb" type="button" onclick="document.getElementById('lrfile').click()">${L?'Įkelti naują sąrašą':'Įkelti vietinio reitingo sąrašą'}</button><input type="file" id="lrfile" hidden accept="image/*,application/pdf,.csv,.txt,.xlsx,.xls" onchange="onLocalFile(this)">${isBoss()&&(RDOC.localHist||[]).length?`<button class="btn sm ghost" type="button" onclick="undoLocal()">Grąžinti ankstesnį sąrašą</button>`:''}</div>`:''}
   ${loc}
   <h2 class="sec" style="margin-top:40px">LSTA reitingas: mūsų turnyrų pokyčiai</h2>
   <p class="mut" style="font-size:13px">Taškai skaičiuojami LSTA principu nuo mėnesio 1 d. LSTA taškų. Tai informacija: oficialų LSTA reitingą perskaičiuoja pati LSTA.</p>
@@ -1578,6 +1656,7 @@ function showBasePreview(rows, fname){
   <p class="mut" style="font-size:12.5px">Turnyrai, žaidžiami vietiniu reitingu nuo šio mėnesio, naudos šiuos taškus. Kiekvieno kito mėnesio 1 d. sistema pati pridės to mėnesio turnyrų pokyčius.${RDOC.local?' <b>Ankstesnis įkeltas sąrašas bus pakeistas.</b>':''}</p>
   <div class="toolbar" style="margin-top:14px"><button class="btn sm" onclick="saveBase()">Išsaugoti</button><button class="btn sm ghost" onclick="lrClose()">Atšaukti</button></div>`;
 }
+async function undoLocal(){ const p=(RDOC.localHist||[])[0]; if(!p||!confirm('Grąžinti ankstesnį vietinio reitingo sąrašą'+(p.source?' ('+p.source+')':'')+'?')) return; RDOC.local=p; if(await saveRDoc()){ toast('Ankstesnis sąrašas grąžintas'); route(); } }
 async function saveBase(){
   const m=(document.getElementById('bmonth').value||thisMonth()).slice(0,7);
   await loadRDoc(true); RDOC.local={month:m, rows:BASE.rows, source:BASE.fname, at:new Date().toISOString().slice(0,10)};
