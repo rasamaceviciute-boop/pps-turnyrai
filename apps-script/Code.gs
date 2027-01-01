@@ -111,8 +111,9 @@ function doPost(e) {
           const R = getT('_reitingai') || {id: '_reitingai', name: 'Reitingai', players: []}; R.lsta = R.lsta || {};
           if (d.action === 'snapLsta') {
             const m = Utilities.formatDate(new Date(), 'Europe/Vilnius', 'yyyy-MM');
-            if (R.lsta[m]) return out({ok: true});
-            const r = ratings(); R.lsta[m] = {date: r.reitingo_data || '', male: r.male, female: r.female};
+            const r = ratings(true), s = R.lsta[m], rd = r.reitingo_data || '';
+            if (!(r.male || []).length || (s && !(rd.slice(0, 7) === m && rd > (s.date || '')))) return out({ok: true});   // vėliau paskelbtas šio mėnesio sąrašas pakeičia ankstesnį
+            R.lsta[m] = {date: r.reitingo_data || '', male: r.male, female: r.female};
             Object.keys(R.lsta).sort().slice(0, -3).forEach(k => { delete R.lsta[k]; });
           } else {
             const key = String(d.key || ''), L = key.slice(0, 5) === 'lyga:' ? getT('_lygos') : null, lg = leagueOf(key, L);
@@ -197,10 +198,10 @@ function checkUnregister(t, d) {
   return {ok: true, player: p};   // kontakto tikrinti nereikia (Rasos sprendimas 2026-12-30)
 }
 
-function ratings() {
+function ratings(fresh) {
   const c = CacheService.getScriptCache();
   const hit = c.get('reitingai');
-  if (hit) return JSON.parse(hit);
+  if (hit && !fresh) return JSON.parse(hit);
   const txt = UrlFetchApp.fetch(RATINGS_URL + '?t=' + Date.now(), {muteHttpExceptions: true}).getContentText();
   const j = JSON.parse(txt);
   try { c.put('reitingai', txt, 21600); } catch (e) { /* per didelis kešui - nieko tokio */ }

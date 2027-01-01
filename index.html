@@ -397,7 +397,7 @@ const LocalDB = {
       case 'rlist': case 'snapLsta': {
         if(!u) return {ok:false,error:'Reikia prisijungti'};
         const R=db._reitingai=db._reitingai||{id:'_reitingai',name:'Reitingai',players:[]}; R.lsta=R.lsta||{}; const m=thisMonth();
-        if(action==='snapLsta'){ if(!R.lsta[m]) R.lsta[m]={date:RATINGS.reitingo_data||'',male:RATINGS.male,female:RATINGS.female}; }
+        if(action==='snapLsta'){ if(!R.lsta[m]||lstaNewer(R.lsta[m],m)) R.lsta[m]={date:RATINGS.reitingo_data||'',male:RATINGS.male,female:RATINGS.female}; }
         else { const lg=leagueOf(d.key,db._lygos); const err=applyList(R,copy(d),u,db._lygos, lg?lg.name:d.key==='admin'?(u.admin?u.name:''):(orgs.find(o=>o.id===d.key)||{}).name, m); if(err) return {ok:false,error:err}; }
         this.save(db); return {ok:true}; }
       case 'lteam': {
@@ -1548,11 +1548,13 @@ async function loadAll(force){ if(ALLT && !force) return ALLT; const r=await api
 // einamojo mėnesio LSTA taškai užfiksuojami (laikomi 3 paskutiniai mėnesiai)
 async function ensureLstaSnap(){
   if(!isAdmin() || !RATINGS || !(RATINGS.male||[]).length) return;
-  await loadRDoc(); const m=thisMonth(); if(RDOC.lsta[m]) return;
+  await loadRDoc(); const m=thisMonth(), s=RDOC.lsta[m]; if(s && !lstaNewer(s,m)) return;
   const r=await api('snapLsta'); if(r.ok) await loadRDoc(true);
 }
+// LSTA to mėnesio sąrašą paskelbė vėliau, nei taškai buvo užfiksuoti
+const lstaNewer=(s,m)=>{ const d=(RATINGS&&RATINGS.reitingo_data)||''; return d.slice(0,7)===m && d>(s.date||''); };
 function lstaPts(name, gender, m){
-  const L=(RDOC&&RDOC.lsta[m]) || RATINGS || {}; const list=L[gender==='female'?'female':'male']||[];
+  const s=RDOC&&RDOC.lsta[m], L=(s && !lstaNewer(s,m) ? s : RATINGS) || {}; const list=L[gender==='female'?'female':'male']||[];
   const n=norm(name); const h=list.filter(p=>norm(p[0]+' '+p[1])===n||norm(p[1]+' '+p[0])===n);
   return h.length ? (h.reduce((a,b)=>b[2]<a[2]?b:a)[3]||0) : null;
 }
