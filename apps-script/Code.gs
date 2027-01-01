@@ -22,7 +22,10 @@ function doPost(e) {
   try { d = JSON.parse(e.postData.contents); } catch (err) { return out({ok: false, error: 'Blogi duomenys'}); }
   try {
     switch (d.action) {
-      case 'all': return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(t => { t.players.forEach(p => { delete p.key; delete p.contact; }); t.rlist = listKey(t.owner); delete t.owner; return t; })});
+      case 'all': {
+        const u = whoIs(d.token), R = getT('_reitingai');
+        return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(t => { hidePts(t, u, R); t.players.forEach(p => { delete p.key; delete p.contact; }); t.rlist = listKey(t.owner); delete t.owner; return t; })});
+      }
       case 'list': {
         const u = whoIs(d.token);   // can – ar prisijungęs žmogus gali tvarkyti turnyrą
         return out({ok: true, auth: !!u, items: allTournaments().filter(t => t.id[0] !== '_').map(t => Object.assign(summary(t), u && canEdit(t, u) ? {can: true} : {})).sort((a, b) => String(b.date).localeCompare(String(a.date)))});
@@ -31,6 +34,7 @@ function doPost(e) {
         const t = getT(d.id);
         if (!t) return out({ok: false, error: 'Turnyras nerastas'});
         const u = whoIs(d.token), can = canEdit(t, u);
+        if (t.rtype === 'vietinis' && !can) hidePts(t, u, getT('_reitingai'));
         forUser(t, u, t.id === '_reitingai' && u && !u.admin ? getT('_lygos') : null);
         return out({ok: true, t, can, auth: !!u, me: u ? listKey(u.id) : ''});
       }
@@ -288,7 +292,7 @@ function guardSave(old, t, u) {
   if (!t || typeof t.id !== 'string' || !t.id) return 'Blogi duomenys';
   if (t.id[0] === '_') return 'Puslapis atnaujintas. Paspauskite F5 ir pakartokite.';
   if (old && !canEdit(old, u)) return 'Šį turnyrą tvarko kitas organizatorius.';
-  delete t.rlist; cleanFile(t); if (t.rtype === 'be') (t.players || []).forEach(p => { p.rating = 0; delete p.manual; });
+  delete t.rlist; delete t.ptsHidden; cleanFile(t); if (t.rtype === 'be') (t.players || []).forEach(p => { p.rating = 0; delete p.manual; });
   if (!u.admin) {
     t.owner = old ? old.owner : u.id;
     if (t.rtype !== 'vietinis') (t.players || []).forEach(p => {   // LSTA taškų organizatorius nekeičia
@@ -300,6 +304,7 @@ function guardSave(old, t, u) {
 }
 function cleanFile(t) { const f = t.rulesFile; if (f && !/^f[a-z0-9]{6,40}$/.test(f.id)) delete t.rulesFile; else if (f) t.rulesFile = {id: f.id, name: String(f.name || 'Nuostatai').slice(0, 120)}; }
 function passErr(p) { return p.length < 8 ? 'Slaptažodis turi būti bent 8 ženklų.' : p.length > 60 ? 'Slaptažodis per ilgas.' : /\s/.test(p) ? 'Slaptažodyje negali būti tarpų.' : ''; }
+// op = vis – viešas / neviešas (priv)
 // vietinio reitingo sąrašas: op = set (įkelti) | undo (grąžinti ankstesnį) | del (ištrinti) | add / edit / remove (vienas žaidėjas)
 // Pataisymai galioja nuo einamojo mėnesio 1 d.: pradinio mėnesio sąraše keičiama eilutė, vėliau – įrašas „adj“.
 function applyList(R, d, u, L, name, month) {
@@ -309,10 +314,11 @@ function applyList(R, d, u, L, name, month) {
   if (!canList(key, u, L)) return 'Šį reitingą tvarko kitas organizatorius.';
   const old = R.lists[key], hist = (old && old.hist) || [];
   if (d.op === 'del') { delete R.lists[key]; return ''; }
+  if (d.op === 'vis') { if (!old) return 'Sąrašas nerastas'; if (d.priv) old.priv = true; else delete old.priv; return ''; }
   if (d.op === 'undo') {
     if (!hist.length) return 'Ankstesnio sąrašo nėra.';
     const cur = {month: old.month, rows: old.rows, source: old.source, at: old.at, adj: old.adj};
-    R.lists[key] = Object.assign({name: old.name}, hist[0], {hist: [cur].concat(hist.slice(1))}); return '';
+    R.lists[key] = Object.assign({name: old.name}, hist[0], {hist: [cur].concat(hist.slice(1))}, old.priv ? {priv: true} : {}); return '';
   }
   if (d.op === 'add' || d.op === 'edit' || d.op === 'remove') {
     const nm = String(d.name || '').trim().replace(/\s+/g, ' ').slice(0, 80), to = String(d.to || nm).trim().replace(/\s+/g, ' ').slice(0, 80), pts = Math.round((+d.pts || 0) * 100) / 100;
@@ -335,6 +341,7 @@ function applyList(R, d, u, L, name, month) {
   if (!/^\d{4}-\d{2}$/.test(x.month) || !Array.isArray(x.rows) || !x.rows.length) return 'Sąrašas tuščias';
   R.lists[key] = {name: name || (old && old.name) || '', month: x.month, rows: x.rows.slice(0, 2000).map(r => [String(r[0]).slice(0, 80), +r[1] || 0]), source: String(x.source || '').slice(0, 120), at: String(x.at || '').slice(0, 10),
     hist: old ? [{month: old.month, rows: old.rows, source: old.source, at: old.at, adj: old.adj}].concat(hist).slice(0, LIST_HIST) : []};
+  if (x.priv === undefined ? old && old.priv : x.priv) R.lists[key].priv = true;
   return '';
 }
 function applyLeague(L, lg, u) {
@@ -357,10 +364,19 @@ function deleteLeague(L, id, u) {
   if (!canEdit(old, u)) return 'Šią lygą tvarko kitas organizatorius.';
   L.leagues = L.leagues.filter(l => l.id !== id); return '';
 }
+// neviešas vietinis reitingas (list.priv): kitiems nesiunčiamas nei sąrašas, nei taškai turnyruose
+function isPriv(R, key) { return !!(R && R.lists && R.lists[key] && R.lists[key].priv); }
+function hidePts(t, u, R) {
+  if (t.rtype !== 'vietinis' || canEdit(t, u) || !isPriv(R, listKey(t.owner))) return t;
+  const ps = t.players || [], on = (t.groups && t.groups.length) || t.finals || t.bracket;   // išdėsčius lieka tik eiliškumas (lygiosioms spręsti), ne taškai
+  const v = ps.map(p => +p.rating || 0).filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => a - b);
+  ps.forEach(p => { p.rating = on ? v.indexOf(+p.rating || 0) : 0; delete p.points; delete p.manual; });
+  t.ptsHidden = true; return t;
+}
 // ką galima išsiųsti į naršyklę
 function forUser(t, u, L) {
   if (t.id === '_lygos') (t.leagues || []).forEach(l => { l.can = canEdit(l, u); if (!l.can) { delete l.owner; l.teams.forEach(x => { delete x.email; delete x.phone; delete x.comment; }); } });
-  else if (t.id === '_reitingai') Object.keys(t.lists = t.lists || {}).forEach(k => { const x = t.lists[k]; x.can = canList(k, u, L); x.undo = x.can && (x.hist || []).length > 0; delete x.hist; });
+  else if (t.id === '_reitingai') Object.keys(t.lists = t.lists || {}).forEach(k => { const x = t.lists[k]; x.can = canList(k, u, L); x.undo = x.can && (x.hist || []).length > 0; delete x.hist; if (x.priv && !x.can) delete t.lists[k]; });
   else { t.rlist = listKey(t.owner); (t.players || []).forEach(p => { delete p.key; if (!canEdit(t, u)) delete p.contact; }); if (!canEdit(t, u)) delete t.owner; }
   return t;
 }
