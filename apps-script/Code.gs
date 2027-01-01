@@ -51,7 +51,7 @@ function doPost(e) {
         if (!u) { Utilities.sleep(800); return out({ok: false, error: 'Neteisingas slaptažodis'}); }
         return out({ok: true, token: newToken(u), who: u.name, role: u.admin ? 'admin' : 'org'});
       }
-      case 'orgList': case 'orgCreate': case 'orgReset': case 'orgDelete': {
+      case 'orgList': case 'orgCreate': case 'orgReset': case 'orgDelete': case 'export': {
         const u = whoIs(d.token);
         if (!u) return out({ok: false, error: 'Reikia prisijungti'});
         if (!u.admin) return out({ok: false, error: 'Tai gali tik administratorius.'});
@@ -385,12 +385,13 @@ function genPass() {
 }
 function orgAction(d, u) {
   const list = props('PASKYROS') || [];
+  if (d.action === 'export') return {ok: true, items: allTournaments(), orgs: list.map(x => ({id: x.id, name: x.name, at: x.at}))};   // be slaptažodžių
   if (d.action === 'orgList') {
     const n = {}, lg = {}; allTournaments().forEach(t => {
       if (t.id === '_lygos') (t.leagues || []).forEach(l => { if (l.owner) (lg[l.owner] = lg[l.owner] || []).push({id: l.id, name: l.name, season: l.season, count: l.teams.length}); });
       else if (t.id[0] !== '_' && t.owner) (n[t.owner] = n[t.owner] || []).push(summary(t));
     });
-    return {ok: true, mine: (props('ORGANIZATORIAI') || {})[u.name], items: list.map(x => ({id: x.id, name: x.name, password: x.pass, at: x.at, tours: n[x.id] || [], leagues: lg[x.id] || []}))};
+    return {ok: true, mine: (props('ORGANIZATORIAI') || {})[u.name], backup: props('KOPIJA'), items: list.map(x => ({id: x.id, name: x.name, password: x.pass, at: x.at, tours: n[x.id] || [], leagues: lg[x.id] || []}))};
   }
   if (d.action === 'orgCreate') {
     const name = String(d.name || '').trim().replace(/\s+/g, ' ').slice(0, 60);
@@ -410,6 +411,48 @@ function orgAction(d, u) {
 }
 function withLock(fn) { const l = LockService.getScriptLock(); l.waitLock(20000); try { return fn(); } finally { l.releaseLock(); } }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------- kasnaktinė kopija ----------
+ * Atskira Google lentelė „PING PONG Spot turnyrai – kopijos“: kiekvienai dienai lapas (tokia pat eilučių tvarka kaip lape „Turnyrai“),
+ * laikomi 30 naujausių lapų. Nuostatų failai kopijuojami po vieną kartą į lapą „Failai“. Slaptažodžiai nekopijuojami.
+ * Paleidžia laikmatis (Triggers → naktineKopija, kasdien 3–4 val.). Jei nepavyksta, Google praneša el. paštu.
+ * Atkurti: reikiamą eilutę iš dienos lapo nukopijuoti į lapą „Turnyrai“ (jei eilutė tokiu ID yra – ją pakeisti).
+ */
+const KEEP = 30;
+function naktineKopija() {
+  const src = withLock(() => rows().filter(r => r[0]));   // visi duomenys vienu metu
+  src.forEach(parseRow);                                   // sugadinti duomenys nekopijuojami – geriau klaida ir laiškas
+  const day = Utilities.formatDate(new Date(), 'Europe/Vilnius', 'yyyy-MM-dd'), stamp = Utilities.formatDate(new Date(), 'Europe/Vilnius', 'yyyy-MM-dd HH:mm');
+  const orgs = (props('PASKYROS') || []).map(x => ({id: x.id, name: x.name, at: x.at}));
+  const data = src.concat([['_organizatoriai', 'Organizatoriai', '', stamp, JSON.stringify({id: '_organizatoriai', name: 'Organizatoriai', players: [], items: orgs})].concat(Array(CHUNKS - 1).fill(''))]);
+  const id = props('KOPIJOS_ID'), ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create('PING PONG Spot turnyrai – kopijos');
+  if (!id) setProps('KOPIJOS_ID', ss.getId());
+  const tmp = day + ' (rašoma)', left = ss.getSheetByName(tmp); if (left) ss.deleteSheet(left);
+  const sh = ss.insertSheet(tmp);
+  sh.appendRow(['ID', 'Pavadinimas', 'Data', 'Atnaujinta'].concat(Array.from({length: CHUNKS}, (_, i) => 'Duomenys ' + (i + 1))));
+  sh.getRange(2, 1, data.length, 4 + CHUNKS).setNumberFormat('@').setValues(data);
+  const back = sh.getRange(2, 1, data.length, 4 + CHUNKS).getValues();
+  if (back.some((r, i) => r[0] !== data[i][0] || r.slice(4).join('') !== data[i].slice(4).join(''))) throw new Error('Kopija nesutampa su duomenimis');
+  const old = ss.getSheetByName(day); if (old) ss.deleteSheet(old);   // tos pačios dienos kopija pakeičiama tik kai nauja patikrinta
+  sh.setName(day);
+  copyFiles(ss);
+  const days = ss.getSheets().map(s => s.getName()).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n)).sort();
+  days.slice(0, Math.max(0, days.length - KEEP)).forEach(n => ss.deleteSheet(ss.getSheetByName(n)));
+  setProps('KOPIJA', {at: stamp, count: src.filter(r => String(r[0])[0] !== '_').length});
+}
+function copyFiles(ss) {
+  const from = fSheet(), n = from.getLastRow(); if (n < 2) return;
+  let to = ss.getSheetByName('Failai'); if (!to) { to = ss.insertSheet('Failai'); to.appendRow(['ID', 'Dalis', 'Pavadinimas', 'Tipas', 'Savininkas', 'Duomenys']); }
+  const key = r => r[0] + '|' + r[1], m = to.getLastRow(), have = {};
+  if (m > 1) to.getRange(2, 1, m - 1, 2).getValues().forEach(r => { have[key(r)] = 1; });
+  const ids = from.getRange(2, 1, n - 1, 2).getValues().filter(r => !have[key(r)]).map(r => r[0]);
+  ids.filter((x, i) => ids.indexOf(x) === i).forEach(id => {
+    const r = fileRows(from, id); if (!r) return;
+    const v = from.getRange(r[0], 1, r[1], 6).getValues().filter(x => x[0] === id && !have[key(x)]); if (!v.length) return;
+    const at = to.getLastRow() + 1, need = at + v.length - 1 - to.getMaxRows(); if (need > 0) to.insertRowsAfter(to.getMaxRows(), need);
+    to.getRange(at, 1, v.length, 6).setNumberFormat('@').setValues(v);
+  });
+}
 
 /** Paleisti vieną kartą redaktoriuje: patikrina prieigą prie lentelės ir reitingų. */
 function patikrinti() {

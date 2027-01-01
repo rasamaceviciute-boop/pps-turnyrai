@@ -382,7 +382,7 @@ const LocalDB = {
     const bossPw=localStorage.getItem('pps_boss')||'demo', boss = {id:'a:demo', name:'Administratorius', admin:true};
     const u = d.token==='demo' ? boss : orgs.find(o=>d.token==='org:'+o.id+':'+o.password) || null;
     const gen = () => Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
-    if(/^org[A-Z]/.test(action) && !(u&&u.admin)) return {ok:false,error:u?'Tai gali tik administratorius.':'Reikia prisijungti'};
+    if((/^org[A-Z]/.test(action)||action==='export') && !(u&&u.admin)) return {ok:false,error:u?'Tai gali tik administratorius.':'Reikia prisijungti'};
     switch(action){
       case 'all': return {ok:true, items:Object.values(db).filter(t=>t.id[0]!=='_')};
       case 'list': return {ok:true, items:Object.values(db).filter(t=>t.id[0]!=='_').map(summary).sort((a,b)=>(b.date||'').localeCompare(a.date||''))};
@@ -408,7 +408,8 @@ const LocalDB = {
       }
       case 'login': { const o=orgs.find(x=>x.password===String(d.password).trim());
         return [bossPw,'demo'].includes(String(d.password).trim()) ? {ok:true, token:'demo', who:boss.name, role:'admin'} : o ? {ok:true, token:'org:'+o.id+':'+o.password, who:o.name, role:'org'} : {ok:false, error:'Neteisingas slaptažodis'}; }
-      case 'orgList': return {ok:true, mine:bossPw, items:orgs.map(o=>({id:o.id,name:o.name,password:o.password,at:o.at,tours:Object.values(db).filter(t=>t.id[0]!=='_'&&t.owner===o.id).map(summary), leagues:((db._lygos||{}).leagues||[]).filter(l=>l.owner===o.id).map(l=>({id:l.id,name:l.name,season:l.season,count:l.teams.length}))}))};
+      case 'export': return {ok:true, items:Object.values(db), orgs:orgs.map(o=>({id:o.id,name:o.name,at:o.at}))};
+      case 'orgList': return {ok:true, mine:bossPw, backup:{at:localDay()+' 03:00',count:Object.keys(db).filter(k=>k[0]!=='_').length}, items:orgs.map(o=>({id:o.id,name:o.name,password:o.password,at:o.at,tours:Object.values(db).filter(t=>t.id[0]!=='_'&&t.owner===o.id).map(summary), leagues:((db._lygos||{}).leagues||[]).filter(l=>l.owner===o.id).map(l=>({id:l.id,name:l.name,season:l.season,count:l.teams.length}))}))};
       case 'setPass': { const pw=String(d.password||'').trim(), err=passErr(pw); if(!u) return {ok:false,error:'Reikia prisijungti'}; if(err) return {ok:false,error:err};
         if(orgs.some(o=>o.id!==u.id&&o.password===pw) || (!u.admin&&[bossPw,'demo'].includes(pw))) return {ok:false,error:'Šis slaptažodis netinka, sugalvokite kitą.'};
         if(u.admin) localStorage.setItem('pps_boss',pw); else { orgs.find(o=>o.id===u.id).password=pw; setOrgs(orgs); } return {ok:true, token:u.admin?'demo':'org:'+u.id+':'+pw}; }
@@ -690,10 +691,36 @@ async function renderOrgs(){
   <form class="toolbar" style="margin-top:0" onsubmit="event.preventDefault();orgDo('orgCreate',{name:this.name.value},'Prisijungimas sukurtas')"><input name="name" placeholder="Vardas Pavardė" aria-label="Organizatoriaus vardas" required autocomplete="off" maxlength="60" style="min-width:240px"><button class="btn sm">Sukurti prisijungimą</button></form>
   ${r.items.length?`<table class="orgt"><thead><tr><th>Organizatorius</th><th>Slaptažodis</th><th class="num hide-m">Turnyrai</th><th class="num hide-m">Sukurta</th><th></th></tr></thead><tbody>
   ${r.items.map(o=>`<tr data-id="${esc(o.id)}" data-name="${esc(o.name)}"><td><b>${esc(o.name)}</b></td><td><code class="pw">${esc(o.password)}</code></td><td class="num hide-m">${o.tours.length}</td><td class="num mut hide-m">${esc(o.at)}</td><td class="r orgact"><button class="btn sm ghost" onclick="orgTours(this)" aria-expanded="false">Turnyrai</button> <button class="btn sm" onclick="copyAccess(this)">Kopijuoti</button> <button class="btn sm ghost" onclick="orgReset(this)">Keisti</button> <button class="btn sm danger" onclick="orgDelete(this)">Panaikinti</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Organizatorių dar nėra.</p>'}
-  <h2 class="sec">Mano slaptažodis</h2><div id="mypw"><div class="toolbar" style="margin-top:0"><code class="pw">${esc(r.mine||'')}</code><button class="btn sm ghost" type="button" onclick="document.getElementById('mypw').innerHTML=passForm();document.getElementById('npw').focus()">Keisti</button></div></div>`;
+  <h2 class="sec">Mano slaptažodis</h2><div id="mypw"><div class="toolbar" style="margin-top:0"><code class="pw">${esc(r.mine||'')}</code><button class="btn sm ghost" type="button" onclick="document.getElementById('mypw').innerHTML=passForm();document.getElementById('npw').focus()">Keisti</button></div></div>
+  <h2 class="sec">Duomenų kopija</h2>${backupText(r.backup)}<div class="toolbar"><button class="btn sm ghost" type="button" onclick="exportAll(this)">Atsisiųsti visus duomenis</button></div>`;
   ORGS=r.items;
 }
 let ORGS=[];
+/* ================== DUOMENŲ KOPIJA ================== */
+const localDay = (d=new Date()) => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function backupText(b){
+  if(!b) return '<p class="mut">Automatinė kopija dar nepadaryta.</p>';
+  const late=b.at.slice(0,10)<localDay(new Date(Date.now()-2*864e5));
+  return late ? `<p><b>Automatinė kopija nedaroma.</b> Paskutinė: ${esc(b.at)}.</p>` : `<p class="mut">Daroma automatiškai kiekvieną naktį, saugoma 30 paskutinių. Paskutinė: ${esc(b.at)}.</p>`;
+}
+async function exportAll(btn){   // visi duomenys vienu Excel failu; lapas „Atkūrimui“ – tikslūs sistemos duomenys
+  btn.disabled=true; toast('Ruošiamas failas…');
+  try{
+    const r=await api('export'); if(!r.ok) throw new Error(r.error);
+    await Promise.all([loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'), loadAll(true), loadRDoc(true)]);
+    const who=id=>(r.orgs.find(o=>o.id===id)||{name:'Administratorius'}).name, ts=r.items.filter(t=>t.id[0]!=='_').sort((a,b)=>(b.date||'').localeCompare(a.date||'')), ls=((r.items.find(t=>t.id==='_lygos')||{}).leagues)||[];
+    const wb=XLSX.utils.book_new(), add=(n,head,rows,w)=>{ const s=XLSX.utils.aoa_to_sheet([head,...rows]); s['!cols']=w.map(x=>({wch:x})); XLSX.utils.book_append_sheet(wb,s,n); };
+    add('Turnyrai',['Data','Laikas','Turnyras','Vieta','Adresas','Būsena','Dalyviai','Organizatorius'],ts.map(t=>[t.date||'',t.time||'',t.name,t.place||'',t.address||'',STATUS[t.status]||'',(t.players||[]).length,who(t.owner)]),[12,8,36,22,30,20,10,24]);
+    add('Dalyviai',['Data','Turnyras','Žaidėjas','Taškai','Kontaktas'],ts.flatMap(t=>(t.players||[]).map(p=>[t.date||'',t.name,p.name,+p.rating||0,p.contact||''])),[12,36,28,10,30]);
+    add('Vietiniai reitingai',['Reitingas','Vieta','Žaidėjas','Taškai'],Object.entries(RDOC.lists||{}).flatMap(([k,x])=>[...localTable(k,thisMonth()).values()].sort((a,b)=>b.pts-a.pts).map((p,i)=>[x.name||who(k),i+1,p.name,p.pts])),[26,8,28,10]);
+    add('Lygų komandos',['Sezonas','Lyga','Komanda','Kapitonas','El. paštas','Telefonas','Žaidėjai'],ls.flatMap(l=>l.teams.map(x=>[l.season||'',l.name,x.name,x.captain||'',x.email||'',x.phone||'',(x.players||[]).map(p=>typeof p==='string'?p:p.name||'').join(', ')])),[12,26,26,24,28,16,60]);
+    add('Lygų varžybos',['Sezonas','Lyga','Data','Komanda 1','Rezultatas','Komanda 2'],ls.flatMap(l=>{ const n=id=>(l.teams.find(x=>x.id===id)||{}).name||''; return l.matches.map(m=>[l.season||'',l.name,m.date||'',n(m.a),m.r||'',n(m.b)]); }),[12,26,12,26,12,26]);
+    const raw=[...r.items,{id:'_organizatoriai',name:'Organizatoriai',players:[],items:r.orgs}].map(t=>{ const j=JSON.stringify(t), a=[t.id,t.name||'']; for(let i=0;i<j.length;i+=30000) a.push(j.slice(i,i+30000)); return a; });
+    add('Atkūrimui',['ID','Pavadinimas','Duomenys (nekeisti)'],raw,[18,30,40]);
+    XLSX.writeFile(wb,'PING PONG Spot turnyrai '+localDay()+'.xlsx',{compression:true}); toast('Duomenys atsisiųsti');
+  }catch(e){ toast(e.message||'Nepavyko atsisiųsti'); }
+  btn.disabled=false;
+}
 function orgTours(b){   // visi organizatoriaus turnyrai ir lygos – po jo eilute
   const tr=b.closest('tr'), nx=tr.nextElementSibling; if(nx && nx.classList.contains('orgdr')){ nx.remove(); b.setAttribute('aria-expanded','false'); return; }
   const o=ORGS.find(x=>x.id===tr.dataset.id), ts=[...o.tours].sort((x,y)=>(y.date||'').localeCompare(x.date||''));
