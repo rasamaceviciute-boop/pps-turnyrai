@@ -22,16 +22,14 @@ function doPost(e) {
   try { d = JSON.parse(e.postData.contents); } catch (err) { return out({ok: false, error: 'Blogi duomenys'}); }
   try {
     switch (d.action) {
-      case 'all': return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(t => { t.players.forEach(p => { delete p.key; delete p.contact; }); delete t.owner; return t; })});
+      case 'all': return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(t => { t.players.forEach(p => { delete p.key; delete p.contact; }); t.rlist = listKey(t.owner); delete t.owner; return t; })});
       case 'list': return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(summary).sort((a, b) => String(b.date).localeCompare(String(a.date)))});
       case 'get': {
         const t = getT(d.id);
         if (!t) return out({ok: false, error: 'Turnyras nerastas'});
         const u = whoIs(d.token), can = canEdit(t, u);
-        (t.players || []).forEach(p => { delete p.key; if (!can) delete p.contact; });
-        if (!can) { delete t.owner; delete t.localHist; }
-        if (t.id === '_lygos' && !can) (t.leagues || []).forEach(l => l.teams.forEach(x => { delete x.email; delete x.phone; delete x.comment; }));
-        return out({ok: true, t, can, auth: !!u});
+        forUser(t, u, t.id === '_reitingai' && u && !u.admin ? getT('_lygos') : null);
+        return out({ok: true, t, can, auth: !!u, me: u ? listKey(u.id) : ''});
       }
       case 'lteam': {   // komandos registracija į lygą (be prisijungimo)
         return withLock(() => {
@@ -43,7 +41,7 @@ function doPost(e) {
           if (lg.teams.some(x => norm(x.name) === norm(nm))) return out({ok: false, error: 'Tokia komanda jau užregistruota'});
           lg.teams.push({id: Utilities.getUuid().slice(0, 8), name: nm.slice(0, 80), captain: String(tm.captain || '').slice(0, 80), email: String(tm.email || '').slice(0, 80),
             phone: String(tm.phone || '').slice(0, 40), comment: String(tm.comment || '').slice(0, 300), players: tm.players.slice(0, 12).map(x => String(x).slice(0, 60)), at: new Date().toISOString()});
-          L.version = (L.version || 0) + 1; putT(L);
+          lg.v = (lg.v || 0) + 1; L.version = (L.version || 0) + 1; putT(L);
           return out({ok: true});
         });
       }
@@ -65,13 +63,43 @@ function doPost(e) {
         return withLock(() => {
           const t = d.t || {}; const old = getT(t.id);
           if (old && old.version !== t.version) return out({ok: false, conflict: true, error: 'Turnyras ką tik pasikeitė (galbūt kažkas užsiregistravo). Duomenys perkrauti, pakartokite veiksmą.'});
-          const err = guardSave(old, t, u, Utilities.formatDate(new Date(), 'Europe/Vilnius', 'yyyy-MM'), () => { const r = ratings(); return {date: r.reitingo_data || '', male: r.male, female: r.female}; });
+          const err = guardSave(old, t, u);
           if (err) return out({ok: false, error: err});
           // kontaktai neperrašomi tuščiais (jei jų nebuvo atsiųsta)
           if (old) (t.players || []).forEach(p => { const o = (old.players || []).find(x => x.id === p.id); if (o && !p.contact) p.contact = o.contact; if (o && o.key) p.key = o.key; });
           t.version = (t.version || 0) + 1;
           putT(t);
           return out({ok: true, t});
+        });
+      }
+      case 'lsave': case 'ldelete': {   // lygos: kiekviena saugoma atskirai
+        const u = whoIs(d.token);
+        return withLock(() => {
+          const L = getT('_lygos') || {id: '_lygos', name: 'Lygos', players: [], leagues: []}; L.leagues = L.leagues || [];
+          const err = d.action === 'lsave' ? applyLeague(L, d.league, u) : deleteLeague(L, d.id, u);
+          if (err) return out({ok: false, error: err, conflict: /ką tik/.test(err)});
+          L.version = (L.version || 0) + 1; putT(L);
+          if (d.action === 'ldelete') { const R = getT('_reitingai'); if (R && R.lists && R.lists['lyga:' + d.id]) { delete R.lists['lyga:' + d.id]; R.version = (R.version || 0) + 1; putT(R); } }
+          return out({ok: true});
+        });
+      }
+      case 'rlist': case 'snapLsta': {   // vietiniai reitingai; mėnesio LSTA taškų užfiksavimas
+        const u = whoIs(d.token);
+        if (!u) return out({ok: false, error: 'Reikia prisijungti'});
+        return withLock(() => {
+          const R = getT('_reitingai') || {id: '_reitingai', name: 'Reitingai', players: []}; R.lsta = R.lsta || {};
+          if (d.action === 'snapLsta') {
+            const m = Utilities.formatDate(new Date(), 'Europe/Vilnius', 'yyyy-MM');
+            if (R.lsta[m]) return out({ok: true});
+            const r = ratings(); R.lsta[m] = {date: r.reitingo_data || '', male: r.male, female: r.female};
+            Object.keys(R.lsta).sort().slice(0, -3).forEach(k => { delete R.lsta[k]; });
+          } else {
+            const key = String(d.key || ''), L = key.slice(0, 5) === 'lyga:' ? getT('_lygos') : null, lg = leagueOf(key, L);
+            const err = applyList(R, d, u, L, lg ? lg.name : key === 'admin' ? (u.admin ? u.name : '') : (users().find(x => x.id === key) || {}).name);
+            if (err) return out({ok: false, error: err});
+          }
+          R.version = (R.version || 0) + 1; putT(R);
+          return out({ok: true});
         });
       }
       case 'readRatings': {
@@ -190,26 +218,20 @@ function deleteT(id) { const i = rows().findIndex(r => r[0] === id); if (i >= 0)
 function summary(t) { return {id: t.id, name: t.name, date: t.date, time: t.time, place: t.place || '', address: t.address || '', status: t.status, gender: t.gender, count: (t.players || []).length, max: t.maxPlayers, rules: t.rulesUrl || ''}; }
 
 /* ---------- teisės (tos pačios taisyklės index.html ir Code.gs) ----------
-   Administratorius – viskas. Organizatorius – tik savo turnyrai ir vietinis reitingas. */
+   Administratorius – viskas. Organizatorius – tik savo turnyrai, savo lygos ir savo vietinis reitingas.
+   Vietiniai reitingai: _reitingai.lists[raktas]; raktas – organizatoriaus id, „admin“ arba „lyga:<id>“. */
+const LIST_HIST = 3;
 function canEdit(t, u) { return !!u && (u.admin || (!!t.owner && t.owner === u.id)); }
-// patikrina ir sutvarko saugomą įrašą; grąžina klaidos tekstą arba ''
-function guardSave(old, t, u, month, snap) {
+function listKey(owner) { return owner && owner[0] === 'o' ? owner : 'admin'; }   // be savininko – administratoriaus
+function leagueOf(key, L) { return key.slice(0, 5) === 'lyga:' ? ((L && L.leagues) || []).find(l => 'lyga:' + l.id === key) : null; }
+function canList(key, u, L) { const lg = leagueOf(key, L); return !!u && (u.admin || key === u.id || (!!lg && canEdit(lg, u))); }
+// patikrina ir sutvarko saugomą turnyrą; grąžina klaidos tekstą arba ''
+function guardSave(old, t, u) {
   if (!u) return 'Reikia prisijungti';
   if (!t || typeof t.id !== 'string' || !t.id) return 'Blogi duomenys';
-  if (t.id[0] === '_') {
-    if (t.id !== '_reitingai') return u.admin ? '' : 'Lygas tvarko tik administratorius.';
-    if (!u.admin) {   // organizatorius keičia tik vietinį reitingą; LSTA taškus užfiksuoja pati sistema
-      const local = t.local || null, ver = t.version;
-      const b = old ? JSON.parse(JSON.stringify(old)) : {id: '_reitingai', name: 'Reitingai', players: [], lsta: {}, local: null};
-      Object.keys(t).forEach(k => { delete t[k]; });
-      Object.assign(t, b); t.local = local; t.version = ver; t.lsta = t.lsta || {};
-      if (!t.lsta[month]) { t.lsta[month] = snap(); Object.keys(t.lsta).sort().slice(0, -3).forEach(k => { delete t.lsta[k]; }); }
-    }
-    t.localHist = (old && old.localHist) || [];   // ankstesni sąrašai – kad klaidą būtų galima atšaukti
-    if (old && old.local && JSON.stringify(old.local) !== JSON.stringify(t.local)) t.localHist = [old.local].concat(t.localHist).slice(0, 5);
-    return '';
-  }
+  if (t.id[0] === '_') return 'Puslapis atnaujintas. Paspauskite F5 ir pakartokite.';
   if (old && !canEdit(old, u)) return 'Šį turnyrą tvarko kitas organizatorius.';
+  delete t.rlist;
   if (!u.admin) {
     t.owner = old ? old.owner : u.id;
     if (t.rtype !== 'vietinis') (t.players || []).forEach(p => {   // LSTA taškų organizatorius nekeičia
@@ -218,6 +240,52 @@ function guardSave(old, t, u, month, snap) {
     });
   } else if (!old && !t.owner) t.owner = u.id;
   return '';
+}
+// vietinio reitingo sąrašas: op = set (įkelti) | undo (grąžinti ankstesnį) | del (ištrinti)
+function applyList(R, d, u, L, name) {
+  const key = String(d.key || ''); R.lists = R.lists || {};
+  if (!u) return 'Reikia prisijungti';
+  if (!key || (key.slice(0, 5) === 'lyga:' && !leagueOf(key, L) && d.op !== 'del')) return 'Lyga nerasta';
+  if (!canList(key, u, L)) return 'Šį reitingą tvarko kitas organizatorius.';
+  const old = R.lists[key], hist = (old && old.hist) || [];
+  if (d.op === 'del') { delete R.lists[key]; return ''; }
+  if (d.op === 'undo') {
+    if (!hist.length) return 'Ankstesnio sąrašo nėra.';
+    const cur = {month: old.month, rows: old.rows, source: old.source, at: old.at};
+    R.lists[key] = Object.assign({name: old.name}, hist[0], {hist: [cur].concat(hist.slice(1))}); return '';
+  }
+  const x = d.list || {};
+  if (!/^\d{4}-\d{2}$/.test(x.month) || !Array.isArray(x.rows) || !x.rows.length) return 'Sąrašas tuščias';
+  R.lists[key] = {name: name || (old && old.name) || '', month: x.month, rows: x.rows.slice(0, 2000).map(r => [String(r[0]).slice(0, 80), +r[1] || 0]), source: String(x.source || '').slice(0, 120), at: String(x.at || '').slice(0, 10),
+    hist: old ? [{month: old.month, rows: old.rows, source: old.source, at: old.at}].concat(hist).slice(0, LIST_HIST) : []};
+  return '';
+}
+function applyLeague(L, lg, u) {
+  if (!u) return 'Reikia prisijungti';
+  if (!lg || typeof lg.id !== 'string' || !lg.id || !Array.isArray(lg.teams) || !Array.isArray(lg.matches)) return 'Blogi duomenys';
+  const i = L.leagues.findIndex(l => l.id === lg.id), old = L.leagues[i];
+  if (old && !canEdit(old, u)) return 'Šią lygą tvarko kitas organizatorius.';
+  if (old && (old.v || 0) !== (lg.v || 0)) return 'Lyga ką tik pasikeitė (galbūt užsiregistravo komanda). Duomenys perkrauti, pakartokite veiksmą.';
+  if (!old && lg.v) return 'Lyga nerasta';
+  delete lg.can;
+  if (!u.admin) lg.owner = old ? old.owner : u.id; else if (!old && !lg.owner) lg.owner = u.id;
+  lg.v = (lg.v || 0) + 1;
+  if (old) L.leagues[i] = lg; else L.leagues.push(lg);
+  return '';
+}
+function deleteLeague(L, id, u) {
+  const old = L.leagues.find(l => l.id === id);
+  if (!u) return 'Reikia prisijungti';
+  if (!old) return 'Lyga nerasta';
+  if (!canEdit(old, u)) return 'Šią lygą tvarko kitas organizatorius.';
+  L.leagues = L.leagues.filter(l => l.id !== id); return '';
+}
+// ką galima išsiųsti į naršyklę
+function forUser(t, u, L) {
+  if (t.id === '_lygos') (t.leagues || []).forEach(l => { l.can = canEdit(l, u); if (!l.can) { delete l.owner; l.teams.forEach(x => { delete x.email; delete x.phone; delete x.comment; }); } });
+  else if (t.id === '_reitingai') Object.keys(t.lists = t.lists || {}).forEach(k => { const x = t.lists[k]; x.can = canList(k, u, L); x.undo = x.can && (x.hist || []).length > 0; delete x.hist; });
+  else { t.rlist = listKey(t.owner); (t.players || []).forEach(p => { delete p.key; if (!canEdit(t, u)) delete p.contact; }); if (!canEdit(t, u)) delete t.owner; }
+  return t;
 }
 
 /* ---------- prisijungimai ---------- */
