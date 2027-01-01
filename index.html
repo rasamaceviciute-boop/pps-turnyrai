@@ -52,7 +52,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft2)}
 .btn.ghost{background:transparent;border:1px solid #cfcfcf;color:var(--fg)}
 .btn.ghost:hover{border-color:var(--fg)}
 .btn.sm{padding:8px 13px;font-size:10.5px}
-.tact{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;cursor:default}.tact .btn{letter-spacing:.06em;padding:6px 11px;background:#fff}.tact.ondark{margin-top:18px}.tact.ondark .btn{padding:8px 13px;color:var(--fg)}.foreign{margin:16px 0 0;font-size:13px;color:#a9a9a9}#whom{display:none}@media(max-width:640px){#whom:not([hidden]){display:block;text-align:right;padding:0 16px 10px;margin-top:-14px;font-size:11.5px;color:#a9a9a9}#whom a{color:var(--lime);text-decoration:none;font-weight:600}}
+.tact{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;cursor:default}.tact .btn{letter-spacing:.06em;padding:6px 11px;background:#fff}.tact.ondark{margin-top:18px}.tact.ondark .btn{padding:8px 13px;color:var(--fg)}.tact .btn.del,.tact.ondark .btn.del{background:#d9d9d9;border-color:#d9d9d9;color:#b3261e}.tact .btn.del:hover{background:#cbcbcb;border-color:#cbcbcb}.foreign{margin:16px 0 0;font-size:13px;color:#a9a9a9}#whom{display:none}@media(max-width:640px){#whom:not([hidden]){display:block;text-align:right;padding:0 16px 10px;margin-top:-14px;font-size:11.5px;color:#a9a9a9}#whom a{color:var(--lime);text-decoration:none;font-weight:600}}
 .btn.danger{background:transparent;border:1px solid #e6b3b3;color:#c0392b}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:34px 0 0}
 .tabs a{padding:13px 16px;font-weight:700;font-size:11.4px;letter-spacing:.15em;text-transform:uppercase;text-decoration:none;color:#a9a9a9;border-bottom:3px solid transparent}
@@ -153,6 +153,8 @@ td .sharew{margin-left:8px;vertical-align:-5px}td.lgn .sharew{vertical-align:mid
 .matches tbody tr:nth-child(even) td{background:#fff}
 .matches tr:last-child td{border-bottom:0}
 .matches .w{font-weight:700}
+.matches .rz{text-align:center}@media(min-width:641px){.matches th:nth-child(2),.matches td:nth-child(2){width:1%;white-space:nowrap}.matches td:nth-child(4){white-space:nowrap}.matches .rz{width:28%}}@media(max-width:640px){.groups>div{min-width:0}.cross td.nm{white-space:normal;font-size:12.5px;line-height:1.35}.cross th.gth{white-space:nowrap}.cross th,.cross td{padding-left:4px;padding-right:4px}.matches{table-layout:fixed}.matches th:first-child{width:22px}.matches .rz{width:80px}.matches td{font-size:11.8px;overflow-wrap:break-word}.matches .w{letter-spacing:-.02em}.matches th,.matches td{padding-left:3px;padding-right:3px}.matches th{letter-spacing:.06em}}
+.ordl{font-size:10px;font-weight:500;color:#8a8a8a;text-transform:none;letter-spacing:0;line-height:1.2;margin-top:5px;white-space:nowrap}
 .res{font-weight:700;white-space:nowrap}
 select.sc{width:auto;padding:5px 7px;font-size:12.4px;background:#fff}
 select.sc:focus{border-color:var(--line)}
@@ -201,6 +203,9 @@ select.sc.wo,select.sc.wo:focus{border-color:var(--pink);color:var(--pink)}
 .scmenu .si:hover{background:#f2f2f2}
 .scmenu .si.on{color:var(--pink)}
 .scmenu .si b{font-weight:600;margin:0 4px}
+.scw{display:inline-block;cursor:pointer}.scw select{pointer-events:none}#scback{position:fixed;inset:0;z-index:59}
+.scmenu.list .si{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}.scmenu.list .si span:last-child{text-align:right}.scmenu.list .si b{font-weight:700;margin:0;min-width:44px;text-align:center}.scmenu.list .si .win{font-weight:700}.scmenu.list .si .out{color:#9a9a9a}.scmenu.list .si.clr{display:block;text-align:center}.scmenu.list .si.clr span{text-align:center}
+@media(max-width:640px){#scback{background:rgba(0,0,0,.55)}.scmenu{position:fixed;left:12px;right:12px;top:50%;transform:translateY(-50%);max-height:86vh;overflow-y:auto;white-space:normal;font-size:14px}.scmenu .si{padding:13px 14px;border-bottom:1px solid #eee}.scmenu .si:last-child{border-bottom:0}}
 .mvsel.plsel{margin-left:0;color:#ED008E;font-weight:700}
 .mvsel{width:auto;margin-left:10px;padding:1px 2px;font-size:11.5px;height:22px;background:#fff;border:1px solid #cfcfcf;border-radius:3px;color:#555;vertical-align:middle;cursor:pointer}
 input.rinp{background:#fff;border:1px solid #d6d6d6}
@@ -666,8 +671,10 @@ function renderNav(){
 }
 function logout(){session.clear(); renderNav(); location.hash='#/'; route()}
 window.addEventListener('hashchange', route);
+let NAV=0;   // kiekvienas perėjimas – naujas numeris; lėtas ankstesnio puslapio atsakymas nebeuždengia naujo
+document.addEventListener('click',e=>{ const a=e.target.closest('header a[href^="#/"],.toptabs a'); if(a && a.getAttribute('href')===location.hash) route(); });   // paspaudus jau atidarytą punktą – perpiešti
 async function route(){
-  renderNav(); window.scrollTo(0,0);
+  NAV++; renderNav(); window.scrollTo(0,0);
   const parts=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
   try{
     if(!parts.length) return renderList();
@@ -688,7 +695,7 @@ function topTabs(on){ return `<div class="tabs toptabs"><a href="#/" class="${on
 /* ================== ORGANIZATORIAI (tik administratoriui) ================== */
 async function renderOrgs(){
   if(!isBoss()){ location.hash = isAdmin() ? '#/' : '#/prisijungti'; return; }
-  const r=await api('orgList'); if(!r.ok){ app.innerHTML=`<p class="empty">${esc(r.error)}</p>`; return; }
+  const nv=NAV, r=await api('orgList'); if(nv!==NAV) return; if(!r.ok){ app.innerHTML=`<p class="empty">${esc(r.error)}</p>`; return; }
   app.innerHTML=`<div class="band withtabs"><h1>Organizatoriai</h1><p class="sub">Kiekvienas organizatorius kuria ir tvarko tik savo turnyrus. Šį sąrašą matote tik jūs.</p>${topTabs('organizatoriai')}</div>
   <form class="toolbar" style="margin-top:0" onsubmit="event.preventDefault();orgDo('orgCreate',{name:this.name.value},'Prisijungimas sukurtas')"><input name="name" placeholder="Vardas Pavardė" aria-label="Organizatoriaus vardas" required autocomplete="off" maxlength="60" style="min-width:240px"><button class="btn sm">Sukurti prisijungimą</button></form>
   ${r.items.length?`<table class="orgt"><thead><tr><th>Organizatorius</th><th>Slaptažodis</th><th class="num hide-m">Turnyrai</th><th class="num hide-m">Sukurta</th><th></th></tr></thead><tbody>
@@ -758,7 +765,7 @@ async function storeFile(t){
   if('rulesUrl' in t) t.rulesUrl=''; if('rules' in t) t.rules=''; window._file=undefined; return true;
 }
 async function renderFile(id){
-  app.innerHTML='<p class="empty">Atidaromas failas…</p>'; const r=await api('file',{id}); if(!r.ok){ app.innerHTML=`<p class="empty">${esc(r.error)}</p>`; return; }
+  app.innerHTML='<p class="empty">Atidaromas failas…</p>'; const nv=NAV, r=await api('file',{id}); if(nv!==NAV) return; if(!r.ok){ app.innerHTML=`<p class="empty">${esc(r.error)}</p>`; return; }
   const b=atob(r.data), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([a],{type:r.type})), img=r.type.startsWith('image/'), view=r.type==='application/pdf' && navigator.pdfViewerEnabled!==false && innerWidth>640;
   app.innerHTML=`<div class="band"><div class="kicker">Nuostatai</div><h1 style="word-break:break-word;text-transform:none">${esc(r.name)}</h1></div>
@@ -799,7 +806,7 @@ const lgTabs = (lg,on) => { const tb=[]; if(lg.regOpen) tb.push(['registracija',
   if(lg.can && lg.regOpen) tb.splice(0,1);
   return `<div class="tabs">${tb.map(([k,l])=>`<a href="#/lygos/${lg.id}/${k}" class="${k===on?'on':''}">${l}</a>`).join('')}</div>`; };
 async function renderLygos(){
-  app.innerHTML='<p class="empty">Kraunama…</p>'; await (isAdmin() ? Promise.all([loadLygos(), loadRDoc(true)]) : loadLygos());
+  app.innerHTML='<p class="empty">Kraunama…</p>'; const nv=NAV; await (isAdmin() ? Promise.all([loadLygos(), loadRDoc(true)]) : loadLygos()); if(nv!==NAV) return;
   const season=seasonOf(), adm=isAdmin();
   const block=(g,title)=>{ const ls=LG.leagues.filter(l=>l.gender===g && l.season===season);
     return `${title?`<h2 class="sec">${title}</h2>`:'<div style="height:8px"></div>'}${ls.length?`<table><thead><tr><th>Lyga</th><th class="num">Komandos</th><th class="hide-m">Nuostatai</th><th></th></tr></thead><tbody>
@@ -847,7 +854,7 @@ function lgStandings(lg){
   return Object.values(S).sort((p,q)=>q.pts-p.pts||q.w-p.w||(q.f-q.a)-(p.f-p.a)||q.f-p.f||p.t.name.localeCompare(q.t.name));
 }
 async function renderLyga(id, tab){
-  app.innerHTML='<p class="empty">Kraunama…</p>'; await Promise.all([loadLygos(), loadRatings(), loadRDoc(true), loadAll(true)]);
+  app.innerHTML='<p class="empty">Kraunama…</p>'; const nv=NAV; await Promise.all([loadLygos(), loadRatings(), loadRDoc(true), loadAll(true)]); if(nv!==NAV) return;
   const lg=LG.leagues.find(l=>l.id===id); if(!lg){ app.innerHTML='<p class="empty">Lyga nerasta.</p>'; return; }
   if(tab==='registracija' && (!lg.regOpen || lg.can)) tab='';
   const adm=!!lg.can, own=RDOC.lists['lyga:'+lg.id], f=n=>String(n).replace('.',',');
@@ -922,7 +929,7 @@ async function lgDelMatch(id,mid){ const l=lgFind(id); l.matches=l.matches.filte
 async function lgSetRes(id,mid,v){ v=v.replace(/[^\d:]/g,'').replace(/^(\d+)(\d)$/,'$1:$2'); if(v && !/^\d+:\d+$/.test(v)){ toast('Rezultatą rašykite taip: 4:2'); return; } const l=lgFind(id); l.matches.find(m=>m.id===mid).r=v; await saveLyga(l,'Rezultatas išsaugotas'); }
 async function renderList(){
   app.innerHTML='<p class="empty">Kraunama…</p>';
-  const r=await api('list');
+  const nv=NAV, r=await api('list'); if(nv!==NAV) return;
   const items=r.items||[];
   window._listItems=Object.fromEntries(items.map(t=>[t.id,t]));
   app.innerHTML=`<div class="band withtabs"><h1>Stalo teniso <em>turnyrai</em></h1>
@@ -931,7 +938,7 @@ async function renderList(){
   ${items.length?`<table><thead><tr><th>Data</th><th>Turnyras</th><th class="num hide-m">Dalyviai</th><th style="text-align:center">Būsena</th><th class="hide-m">Nuostatai</th><th class="hide-m"></th></tr></thead><tbody>
   ${items.map(t=>`<tr class="click" onclick="location.hash='#/t/${t.id}'">
     <td style="white-space:nowrap">${esc(fmtDate(t.date))}</td>
-    <td><b>${esc(t.name)}</b><div class="mut" style="font-size:13px">${esc(GENDER[t.gender]||'')}${t.time?' · '+esc(t.time):''}${shareButton(t.id,'green')}</div>${t.can?`<div class="tact" onclick="event.stopPropagation()"><a class="btn sm ghost" href="#/t/${t.id}/redaguoti">Redaguoti</a><button class="btn sm danger" onclick="deleteT('${t.id}')">Ištrinti</button></div>`:''}</td>
+    <td><b>${esc(t.name)}</b><div class="mut" style="font-size:13px">${esc(GENDER[t.gender]||'')}${t.time?' · '+esc(t.time):''}${shareButton(t.id,'green')}</div></td>
     <td class="num hide-m">${t.count}${t.max?' / '+t.max:''}</td>
     <td style="text-align:center"><span class="badge ${t.status==='registracija'?'reg':t.status==='vyksta'?'live':''}">${STATUS[t.status]||''}</span></td>
     <td class="hide-m">${t.rules?`<a href="${esc(t.rules)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Nuostatai</a>`:'<span class="mut">–</span>'}</td>
@@ -963,7 +970,7 @@ async function doLogin(e){
 async function renderEdit(id){
   if(!isAdmin()){location.hash='#/prisijungti';return}
   let t={id:uid()+uid(), name:'', date:new Date().toISOString().slice(0,10), time:'18:00', place:'', address:'', gender:'bendras', maxPlayers:16, minRank:'', ratingPts:true, system:'groups', bestOf:3, coef:1, rulesUrl:'', about:'', status:'registracija', carryOver:true, players:[], version:0};
-  if(id){ const r=await api('get',{id}); if(!r.ok){app.innerHTML=esc(r.error);return} if(!r.can){location.hash='#/t/'+id;return} t=r.t; }
+  if(id){ const nv=NAV, r=await api('get',{id}); if(nv!==NAV) return; if(!r.ok){app.innerHTML=esc(r.error);return} if(!r.can){location.hash='#/t/'+id;return} t=r.t; }
   window._edit=t;
   const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
   app.innerHTML=`<div class="band"><div class="kicker">${id?'Redaguoti':'Naujas turnyras'}</div><h1>${id?esc(t.name):'Naujas turnyras'}</h1></div>
@@ -1051,9 +1058,9 @@ let T=null;
 async function renderTournament(id, tab){
   if(!T || T.id!==id || !tab) { app.innerHTML='<p class="empty">Kraunama…</p>'; }
   if(tab==='redaguoti') return renderEdit(id);
-  const [r] = await Promise.all([api('get',{id}), loadRatings(), loadRDoc(true)]);
+  const nv=NAV, [r] = await Promise.all([api('get',{id}), loadRatings(), loadRDoc(true)]); if(nv!==NAV) return;
   if(!r.ok){app.innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
-  T=r.t; TCAN=!!r.can; T.players=T.players||[]; if(T.rtype==='vietinis') await loadAll(true); applyStartRatings(T); fixTokens(T); ensureLstaSnap();
+  T=r.t; TCAN=!!r.can; T.players=T.players||[]; if(T.rtype==='vietinis'){ await loadAll(true); if(nv!==NAV) return; } applyStartRatings(T); fixTokens(T); ensureLstaSnap();
   const hasGroups=T.system==='groups' && T.groups && T.groups.length;
   const regOpen=T.status==='registracija' && !canT();   // organizatoriui registracijos skilties nereikia
   if(tab==='' || (tab==='registracija' && !regOpen)) tab = regOpen ? 'registracija' : 'zaidejai';
@@ -1068,7 +1075,7 @@ async function renderTournament(id, tab){
    <span class="badge ${T.status==='registracija'?'reg':T.status==='vyksta'?'live':''}">${STATUS[T.status]}</span>
    ${rulesHref(T)?`<a href="${esc(rulesHref(T))}" target="_blank" rel="noopener">Nuostatai</a>`:''}</div>
    ${T.about?`<p class="sub" style="margin-top:16px">${esc(T.about)}</p>`:''}
-   ${canT()?`<div class="tact ondark"><a class="btn sm ghost" href="#/t/${T.id}/redaguoti">Redaguoti</a><button class="btn sm ghost" onclick="deleteT('${T.id}')">Ištrinti</button></div>`:isAdmin()?'<p class="foreign">Šį turnyrą tvarko kitas organizatorius</p>':''}
+   ${canT()?`<div class="tact ondark"><a class="btn sm ghost" href="#/t/${T.id}/redaguoti">Redaguoti</a><button class="btn sm ghost del" onclick="deleteT('${T.id}')">Ištrinti</button></div>`:isAdmin()?'<p class="foreign">Šį turnyrą tvarko kitas organizatorius</p>':''}
    <div class="tabs">${tabs.map(([k,l])=>`<a href="#/t/${T.id}/${k}" class="${k===tab?'on':''}">${esc(l)}</a>`).join('')}</div></div>`;
   let body='';
   if(tab==='zaidejai') body=viewPlayers();
@@ -1363,49 +1370,48 @@ function rrBlock(title, ids, matches, ctx, placeOffset=0){
   const hasMv = canT() && gi>=0 && T.groups.length>1;
   const cell=(a,b)=>{const m=matches.find(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a)); if(!m||!m.r) return ''; const r=m.a===a?m.r:flip(m.r); const p=parseRes({r}); return p.wo?`${p.a}:${p.b}<sup class="mut">bž</sup>`:`${p.a}:${p.b}`};
   return `<div>
-  <table class="cross"><thead><tr><th class="nm gth" colspan="2">${esc(title)}</th>${ids.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>T</th><th class="plh">V</th>${hasMv?'<th class="mvh">Perkelti</th>':''}</tr></thead><tbody>
+  <table class="cross"><thead><tr><th class="nm gth" colspan="2">${esc(title)}${canT()&&gi>=0?'<div class="ordl">eilė grupėje</div>':''}</th>${ids.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>T</th><th class="plh">V</th>${hasMv?'<th class="mvh">Perkelti</th>':''}</tr></thead><tbody>
   ${ids.map((a,i)=>`<tr><td class="num mut">${posCell(a,i)}</td><td class="nm">${pname(a)}</td>${ids.map(b=>a===b?'<td class="x">#</td>':`<td>${cell(a,b)}</td>`).join('')}<td class="pts">${S[a].pts}</td><td class="pl">${S[a].played||done?place[a]:''}</td>${hasMv?`<td class="mvc">${mv(a)}</td>`:''}</tr>`).join('')}
   </tbody></table>
-  ${matches.length && canT()?`<div class="mbox"><table class="matches"><thead><tr><th class="num"></th><th>Žaidėjas 1</th><th>Žaidėjas 2</th><th class="r">Rez.</th></tr></thead><tbody>${matches.map((m,i)=>matchRow(m,i,ctx)).join('')}</tbody></table></div>`:''}</div>`;
+  ${matches.length && canT()?`<div class="mbox"><table class="matches"><thead><tr><th class="num"></th><th>Žaidėjas 1</th><th class="rz">Rez.</th><th>Žaidėjas 2</th></tr></thead><tbody>${matches.map((m,i)=>matchRow(m,i,ctx)).join('')}</tbody></table></div>`:''}</div>`;
 }
 function matchRow(m,i,ctx){
   const p=parseRes(m); const wa=p&&p.a>p.b, wb=p&&p.b>p.a;
-  const res = (isTok(m.a)||isTok(m.b)) ? '<span class="mut">laukiama</span>' : canT() ? scoreSelect(m.r, `setScore('${ctx}','${m.id}',this.value)`) : `<span class="res">${p?`${p.a}:${p.b}${p.wo?' <span class="mut">bž</span>':''}`:'<span class="mut">–</span>'}</span>`;
-  return `<tr class="${p?'done':''}"><td class="num mut">${i+1}</td><td class="${wa?'w':''}">${pname(m.a)}</td><td class="${wb?'w':''}">${pname(m.b)}</td><td class="r">${m.carried?'<span class="mut" title="Rezultatas perkeltas iš pogrupio" style="font-size:11px;margin-right:8px;white-space:nowrap">iš pogrupio</span>':''}${res}</td></tr>`;
+  const res = (isTok(m.a)||isTok(m.b)) ? '<span class="mut">laukiama</span>' : canT() ? scoreSelect(m.r, `setScore('${ctx}','${m.id}',this.value)`, m.a, m.b, true) : `<span class="res">${p?`${p.a}:${p.b}${p.wo?' <span class="mut">bž</span>':''}`:'<span class="mut">–</span>'}</span>`;
+  return `<tr class="${p?'done':''}"><td class="num mut">${i+1}</td><td class="${wa?'w':''}">${pname(m.a)}</td><td class="rz">${res}${m.carried?'<div class="mut" title="Rezultatas perkeltas iš pogrupio" style="font-size:11px;margin-top:3px;white-space:nowrap">iš pogrupio</div>':''}</td><td class="${wb?'w':''}">${pname(m.b)}</td></tr>`;
 }
-function scoreSelect(v, on, a, b){
+function scoreSelect(v, on, a, b, list){   // list – partijų sąrašas: žaidėjas 1 visada kairėje, žaidėjas 2 dešinėje
   const W=bestOf(), o=[['','–']];
   for(let k=0;k<W;k++) o.push([W+':'+k]);
   for(let k=0;k<W;k++) o.push([k+':'+W]);
   // mediyje / lentelėje – viena „Be žaidimo“ eilutė (toliau eina viršutinis žaidėjas)
-  if(a!=null && b!=null){ o.push(['w2','b/ž']); if(v==='w1') o.push(['w1','b/ž ↓']); }
-  else o.push(['w2',W+':0 bž'],['w1','0:'+W+' bž']);
+  if(a!=null && b!=null && !list){ o.push(['w2','b/ž']); if(v==='w1') o.push(['w1','b/ž ↓']); }
+  else o.push(['w2','BŽ'],['w1','BŽ']);
   // atidarius sąrašą prie rezultato rodomi žaidėjų vardai: „Pavelas 1:2 Paulius“
   const fn=id=>{ const p=T.players.find(x=>x.id===id); return p ? p.name : ''; };
   const na=a!=null?fn(a):'', nb=b!=null?fn(b):'';
-  const names = na&&nb ? ` data-a="${esc(na)}" data-b="${esc(nb)}" onmousedown="scoreMenu(event,this)"` : '';
-  return `<select class="sc ${v==='w1'||v==='w2'?'wo':''}" onchange="scoreShort(this);${on}"${names}>${o.map(([k,l])=>`<option value="${k}" data-s="${l||k}" ${k===(v||'')?'selected':''}>${l||k}</option>`).join('')}</select>`;
+  const names = na&&nb ? ` data-a="${esc(na)}" data-b="${esc(nb)}"${list?' data-list="1"':''}` : '';
+  const wrap = h => names ? `<span class="scw" onclick="scoreMenu(event,this.firstChild)">${h}</span>` : h;   // telefone taip nepasirodo telefono sąrašas be vardų
+  return wrap(`<select class="sc ${v==='w1'||v==='w2'?'wo':''}" onchange="scoreShort(this);${on}"${names}>${o.map(([k,l])=>`<option value="${k}" data-s="${l||k}" ${k===(v||'')?'selected':''}>${l||k}</option>`).join('')}</select>`);
 }
-// laimėtojas visada rašomas pirmas: „Pavelas 2:1 Paulius“, „Paulius 2:0 Pavelas“
-function scoreLong(sel){ if(!sel.dataset.a) return; const A=sel.dataset.a, B=sel.dataset.b;
-  [...sel.options].forEach(o=>{ const v=o.value; if(!v) return;
-    if(v==='w2'||v==='w1'){ o.text='Be žaidimo'; return; }
-    const [x,y]=v.split(':').map(Number); o.text = x>y ? `${A} ${x}:${y} ${B}` : `${B} ${y}:${x} ${A}`; }); }
+// medyje laimėtojas rašomas pirmas: „Pavelas 2:1 Paulius“; partijų sąraše – kaip sąraše (žaidėjas 1, rezultatas, žaidėjas 2)
 // savas išskleidžiamas sąrašas: vardai pavardės, rezultatas paryškintas
 function scoreMenu(e, sel){
-  e.preventDefault(); sel.focus();
-  const old=document.getElementById('scmenu'); if(old){ old.remove(); if(old.dataset.for===sel.dataset.uid) return; }
-  if(!sel.dataset.uid) sel.dataset.uid='s'+Math.random().toString(36).slice(2);
-  const A=esc(sel.dataset.a), B=esc(sel.dataset.b);
-  const lab=v=>{ if(!v) return '<span class="mut">– išvalyti</span>'; if(v==='w2'||v==='w1') return 'Be žaidimo';
+  e.preventDefault();
+  const close=()=>document.querySelectorAll('#scmenu,#scback').forEach(x=>x.remove());
+  const A=esc(sel.dataset.a), B=esc(sel.dataset.b), list=!!sel.dataset.list;
+  const lab=v=>{ if(!v) return '<span class="mut">– išvalyti</span>';
+    if(list){ const c=v==='w2'?['win','out']:v==='w1'?['out','win']:['','']; return `<span class="${c[0]}">${A}</span><b>${c[0]?'BŽ':v}</b><span class="${c[1]}">${B}</span>`; }   // BŽ: paryškintas laimi, pilkas neatvyko
+    if(v==='w2'||v==='w1') return 'Be žaidimo';
     const [x,y]=v.split(':').map(Number); return x>y ? `${A} <b>${x}:${y}</b> ${B}` : `${B} <b>${y}:${x}</b> ${A}`; };
-  const m=document.createElement('div'); m.id='scmenu'; m.className='scmenu'; m.dataset.for=sel.dataset.uid;
-  m.innerHTML=[...sel.options].map(o=>`<div class="si ${o.value===sel.value&&(o.value==='w1'||o.value==='w2')?'on':''}" data-v="${o.value}">${lab(o.value)}</div>`).join('');
-  document.body.appendChild(m);
-  const r=sel.getBoundingClientRect(); m.style.top=(r.bottom+scrollY+2)+'px';
-  m.style.left=Math.max(8, Math.min(r.left+scrollX, scrollX+innerWidth-m.offsetWidth-8))+'px';
-  m.querySelectorAll('.si').forEach(el=>el.addEventListener('mousedown',ev=>{ ev.preventDefault(); m.remove(); if(sel.value!==el.dataset.v){ sel.value=el.dataset.v; sel.dispatchEvent(new Event('change')); } }));
-  setTimeout(()=>document.addEventListener('mousedown',function off(ev){ if(!m.contains(ev.target)){ m.remove(); document.removeEventListener('mousedown',off); } }),0);
+  close();
+  const back=document.createElement('div'); back.id='scback'; back.onclick=close;
+  const m=document.createElement('div'); m.id='scmenu'; m.className='scmenu'+(list?' list':'');
+  m.innerHTML=[...sel.options].map(o=>`<div class="si ${o.value&&o.value===sel.value&&(list||o.value[0]==='w')?'on':''} ${o.value?'':'clr'}" data-v="${o.value}">${lab(o.value)}</div>`).join('');
+  document.body.append(back,m);
+  if(innerWidth>640){ const r=sel.getBoundingClientRect(); m.style.top=(r.bottom+scrollY+2)+'px';
+    m.style.left=Math.max(8, Math.min((list?r.left+r.width/2-m.offsetWidth/2:r.left)+scrollX, scrollX+innerWidth-m.offsetWidth-24))+'px'; }
+  m.querySelectorAll('.si').forEach(el=>el.addEventListener('click',()=>{ close(); if(sel.value!==el.dataset.v){ sel.value=el.dataset.v; sel.dispatchEvent(new Event('change')); } }));
 }
 function scoreShort(sel){ [...sel.options].forEach(o=>o.text=o.dataset.s); }
 function viewGroups(){
@@ -1413,7 +1419,7 @@ function viewGroups(){
   if(canT()){
     const done=T.groups.every(g=>g.matches.every(m=>m.r));
     h+=`<div class="admin-box"><div class="kicker">Organizatoriui</div><div class="toolbar">
-      <span class="mut" style="font-size:13px">Rezultatą pasirinkite prie kiekvienos partijos. „bž" – be žaidimo (varžovas neatvyko).</span></div>
+      <span class="mut" style="font-size:13px">Rezultatą pasirinkite prie kiekvienos partijos. „BŽ“ – be žaidimo: paryškintas žaidėjas laimi, pilkas neatvyko.</span></div>
       ${T.groups.length>1?`<div class="toolbar"><label style="margin:0">Į I finalą iš pogrupio</label><input id="adv" type="number" min="1" value="2" style="width:70px">
       <select id="ffmt" class="sc" style="width:auto" onchange="document.getElementById('carryl').style.display=this.value==='rr'?'':'none'"><option value="tree" ${(T.finalsFormat||'tree')==='tree'?'selected':''}>Finalai medžiu</option><option value="rr" ${T.finalsFormat==='rr'?'selected':''}>Finalai visi su visais</option></select>
       <label id="carryl" style="margin:0;${(T.finalsFormat||'tree')==='tree'?'display:none':''}"><input type="checkbox" id="carry" ${T.carryOver!==false?'checked':''} style="width:auto;vertical-align:middle"> perkelti tarpusavio rezultatus</label>
@@ -1796,8 +1802,9 @@ async function onLocalFile(inp){
 }
 /* ---- skiltis „Reitingai“ ---- */
 async function renderRatings(key, m, quiet){
+  const nv=NAV;
   if(!quiet){ app.innerHTML='<p class="empty">Kraunama…</p>';
-  await Promise.all([loadRatings(), loadRDoc(true), loadAll(true)]); await ensureLstaSnap(); }
+  await Promise.all([loadRatings(), loadRDoc(true), loadAll(true)]); await ensureLstaSnap(); if(nv!==NAV) return; }
   const cur=thisMonth(), f=n=>String(n).replace('.',',');
   const opts=[...orgLists().map(([k,x])=>[k,x.name]), ...Object.entries(RDOC.lists).filter(([k])=>k.startsWith('lyga:')).map(([k,x])=>[k,'Lyga: '+x.name])];
   const me=RDOC.me; if(me && !RDOC.lists[me]) opts.unshift([me,(me==='admin'?'Administratorius':session.who)+' (dar neįkeltas)']);
