@@ -250,7 +250,7 @@ const niceName = s => { s=String(s||'').trim().replace(/\s+/g,' '); if(s===s.toU
 function capWords(el){const v=el.value, n=v.replace(/(^|[\s-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase()); if(n!==v){const a=el.selectionStart,b=el.selectionEnd; el.value=n; el.setSelectionRange(a,b);}}
 const uid = () => Math.random().toString(36).slice(2,9);
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
-const STATUS = {registracija:'Registracija', uzdaryta:'Registracija baigta', vyksta:'Vyksta', baigta:'Baigta'};
+const STATUS = {registracija:'Registracija', uzdaryta:'Registracija baigta', vyksta:'Vyksta', baigta:'Pasibaigęs'};
 const GENDER = {bendras:'Bendra įskaita', vyrai:'Vyrai', moterys:'Moterys'};
 const SYSTEM = {groups:'Pogrupiai ir finalai', knockout:'Atkrintamosios (visos vietos)'};
 const fmtDate = d => d || '';
@@ -1080,7 +1080,7 @@ async function renderTournament(id, tab){
   if(hasGroups) tabs.push(['pogrupiai','Pogrupiai']);
   (T.finals||[]).forEach((f,i)=>tabs.push(['finalas'+(i+1), f.name]));
   if(T.system==='knockout' && T.bracket) tabs.push(['lentele','Lentelė']);
-  if(T.finals || T.bracket) tabs.push(['vietos','Vietos']);
+  if(T.finals || T.bracket || oneGroup()) tabs.push(['vietos','Vietos']);
   const head=`<div class="band withtabs"><div class="kicker">${esc(fmtDate(T.date))}${T.time?' · '+esc(T.time):''}</div><h1>${esc(T.name)}</h1>
    <div class="meta"><span>${esc(GENDER[T.gender]||'')}</span><span>${esc(SYSTEM[T.system]||'')}</span><span>${setsLabel(bestOf())}</span>${T.place?`<span>${esc(T.place)}</span>`:''}${T.address?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(T.address)}" target="_blank" rel="noopener">${esc(T.address)}</a>`:''}
    <span><b>${T.players.length}</b>${T.maxPlayers?' / '+T.maxPlayers:''} dalyvių</span>${T.minRank?`<span>Reitingas nuo ${T.minRank}</span>`:''}
@@ -1667,7 +1667,20 @@ function tourDeltas(t, startFn){
 function placeRows(){
   if(T.system==='knockout' && T.bracket) return resolveBracket(T.bracket).places;
   const rows=[]; if(T.finals){ let off=0; const P=pmap(T); T.finals.forEach(f=>{ finalOrder(f).ids.forEach((id,i)=>rows.push({place:off+i+1,id})); off+=f.players.length; }); }
+  else if(oneGroup()) groupOrder(T.groups[0],pmap(T)).forEach((id,i)=>rows.push({place:i+1,id}));
   return rows;
+}
+const oneGroup = () => T.system==='groups' && !T.finals && !!T.groups && T.groups.length===1;   // visi su visais viename pogrupyje – vietos iš pogrupio
+// kiek partijų dar be rezultato
+function openMatches(){
+  const v=b=>resolveBracket(b).view.filter(x=>!x.o).length, m=l=>(l||[]).filter(x=>!x.r).length;
+  if(T.system==='knockout') return T.bracket ? v(T.bracket) : 0;
+  return (T.groups||[]).reduce((n,g)=>n+m(g.matches),0) + (T.finals||[]).reduce((n,f)=>n+(f.tree?(f.tree.matches.length?v(f.tree):0):m(f.matches)),0);
+}
+async function finishT(){
+  const n=openMatches();
+  if(!confirm(n ? `Dar ne visi rezultatai suvesti (partijų be rezultato: ${n}). Vis tiek baigti turnyrą?` : 'Baigti turnyrą? Turnyrų sąraše jis bus rodomas kaip pasibaigęs.')) return;
+  T.status='baigta'; await saveT('Turnyras baigtas');
 }
 function openReport(){
   const S=ratingReport(), be=T.rtype==='be'||!!T.ptsHidden, rows=placeRows(), seen=new Set(rows.map(r=>r.id));
@@ -1696,7 +1709,8 @@ function viewPlaces(){
   let rows=[];
   if(T.system==='knockout' && T.bracket){ rows=resolveBracket(T.bracket).places; }
   else if(T.finals){ let off=0; const P=pmap(T); T.finals.forEach(f=>{ const fo=finalOrder(f), done=fo.done; fo.ids.forEach((id,i)=>rows.push({place:off+i+1,id,tent:!done})); off+=f.players.length; }); }
-  const rep = `<div class="addp"><button class="btn sm" type="button" onclick="openReport()">Ataskaita</button></div>`;
+  else if(oneGroup()){ const g=T.groups[0], tent=!g.matches.every(m=>m.r); if(g.matches.some(m=>m.r)) groupOrder(g,pmap(T)).forEach((id,i)=>rows.push({place:i+1,id,tent})); }
+  const rep = `<div class="addp"><button class="btn sm" type="button" onclick="openReport()">Ataskaita</button>${canT()&&T.status!=='baigta'?'<button class="btn sm dark" type="button" onclick="finishT()">Baigti turnyrą</button>':''}</div>`;
   if(!rows.length) return rep+'<p class="empty">Vietos paaiškės, kai bus suvesti rezultatai.</p>';
   return rep+`<table class="narrow"><thead><tr><th class="num">Vieta</th><th>Žaidėjas</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td class="num" style="font-weight:600;color:${r.place<=3?'var(--pink)':'inherit'}">${r.place}</td><td>${pname(r.id)}${r.tent?' <span class="mut" style="font-size:12px">(dar žaidžiama)</span>':''}</td></tr>`).join('')}</tbody></table>`;
