@@ -23,7 +23,10 @@ function doPost(e) {
   try {
     switch (d.action) {
       case 'all': return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(t => { t.players.forEach(p => { delete p.key; delete p.contact; }); t.rlist = listKey(t.owner); delete t.owner; return t; })});
-      case 'list': return out({ok: true, items: allTournaments().filter(t => t.id[0] !== '_').map(summary).sort((a, b) => String(b.date).localeCompare(String(a.date)))});
+      case 'list': {
+        const u = whoIs(d.token);   // can – ar prisijungęs žmogus gali tvarkyti turnyrą
+        return out({ok: true, auth: !!u, items: allTournaments().filter(t => t.id[0] !== '_').map(t => Object.assign(summary(t), u && canEdit(t, u) ? {can: true} : {})).sort((a, b) => String(b.date).localeCompare(String(a.date)))});
+      }
       case 'get': {
         const t = getT(d.id);
         if (!t) return out({ok: false, error: 'Turnyras nerastas'});

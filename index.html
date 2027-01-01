@@ -52,6 +52,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft2)}
 .btn.ghost{background:transparent;border:1px solid #cfcfcf;color:var(--fg)}
 .btn.ghost:hover{border-color:var(--fg)}
 .btn.sm{padding:8px 13px;font-size:10.5px}
+.tact{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;cursor:default}.tact .btn{letter-spacing:.06em;padding:6px 11px;background:#fff}.tact.ondark{margin-top:18px}.tact.ondark .btn{padding:8px 13px;color:var(--fg)}.foreign{margin:16px 0 0;font-size:13px;color:#a9a9a9}#whom{display:none}@media(max-width:640px){#whom:not([hidden]){display:block;text-align:right;padding:0 16px 10px;margin-top:-14px;font-size:11.5px;color:#a9a9a9}#whom a{color:var(--lime);text-decoration:none;font-weight:600}}
 .btn.danger{background:transparent;border:1px solid #e6b3b3;color:#c0392b}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:34px 0 0}
 .tabs a{padding:13px 16px;font-weight:700;font-size:11.4px;letter-spacing:.15em;text-transform:uppercase;text-decoration:none;color:#a9a9a9;border-bottom:3px solid transparent}
@@ -222,7 +223,7 @@ footer{background:var(--soft);border-top:1px solid var(--line);color:var(--mut);
 <header><div class="wrap">
   <a href="#/"><img src="logo.png" alt="PING PONG Spot"></a>
   <nav id="nav"></nav>
-</div></header>
+</div><div id="whom" hidden></div></header>
 <main><div class="wrap" id="app"></div></main>
 <footer><div class="wrap">Reitingas – LSTA Lietuvos reitingo taškai (<span id="rdate">…</span>). Žaidėjams, kurių reitinge nėra, skiriama 0.</div></footer>
 <div id="toast"></div>
@@ -385,7 +386,7 @@ const LocalDB = {
     if((/^org[A-Z]/.test(action)||action==='export') && !(u&&u.admin)) return {ok:false,error:u?'Tai gali tik administratorius.':'Reikia prisijungti'};
     switch(action){
       case 'all': return {ok:true, items:Object.values(db).filter(t=>t.id[0]!=='_')};
-      case 'list': return {ok:true, items:Object.values(db).filter(t=>t.id[0]!=='_').map(summary).sort((a,b)=>(b.date||'').localeCompare(a.date||''))};
+      case 'list': return {ok:true, auth:!!u, items:Object.values(db).filter(t=>t.id[0]!=='_').map(t=>Object.assign(summary(t),canEdit(t,u)?{can:true}:{})).sort((a,b)=>(b.date||'').localeCompare(a.date||''))};
       case 'get': {
         if(!db[d.id]) return {ok:false, error:'Turnyras nerastas', me:u?listKey(u.id):''};
         const t=forUser(copy(db[d.id]),u,db._lygos); return {ok:true, t, can:canEdit(db[d.id],u), auth:!!u, me:u?listKey(u.id):''}; }
@@ -661,6 +662,7 @@ function renderNav(){
     `<a href="#/reitingai" class="${h.startsWith('#/reitingai')?'on':''}">Reitingai</a>`+
     (isAdmin()? `<a href="#/naujas">+ Naujas</a><a class="who hide-m" style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--lime);font-size:13px" href="#/${isBoss()?'organizatoriai':'paskyra'}">${esc(session.who)}</a><a href="#" onclick="logout();return false">Atsijungti</a>`
               : `<a href="#/prisijungti" class="${h.startsWith('#/prisijungti')?'on':''}">Prisijungti</a>`);
+  const w=document.getElementById('whom'); w.hidden=!isAdmin(); w.innerHTML=isAdmin()?`Prisijungta: <a href="#/${isBoss()?'organizatoriai':'paskyra'}">${esc(session.who)}</a>`:'';   // telefone vardas po meniu
 }
 function logout(){session.clear(); renderNav(); location.hash='#/'; route()}
 window.addEventListener('hashchange', route);
@@ -929,7 +931,7 @@ async function renderList(){
   ${items.length?`<table><thead><tr><th>Data</th><th>Turnyras</th><th class="num hide-m">Dalyviai</th><th style="text-align:center">Būsena</th><th class="hide-m">Nuostatai</th><th class="hide-m"></th></tr></thead><tbody>
   ${items.map(t=>`<tr class="click" onclick="location.hash='#/t/${t.id}'">
     <td style="white-space:nowrap">${esc(fmtDate(t.date))}</td>
-    <td><b>${esc(t.name)}</b><div class="mut" style="font-size:13px">${esc(GENDER[t.gender]||'')}${t.time?' · '+esc(t.time):''}${shareButton(t.id,'green')}</div></td>
+    <td><b>${esc(t.name)}</b><div class="mut" style="font-size:13px">${esc(GENDER[t.gender]||'')}${t.time?' · '+esc(t.time):''}${shareButton(t.id,'green')}</div>${t.can?`<div class="tact" onclick="event.stopPropagation()"><a class="btn sm ghost" href="#/t/${t.id}/redaguoti">Redaguoti</a><button class="btn sm danger" onclick="deleteT('${t.id}')">Ištrinti</button></div>`:''}</td>
     <td class="num hide-m">${t.count}${t.max?' / '+t.max:''}</td>
     <td style="text-align:center"><span class="badge ${t.status==='registracija'?'reg':t.status==='vyksta'?'live':''}">${STATUS[t.status]||''}</span></td>
     <td class="hide-m">${t.rules?`<a href="${esc(t.rules)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Nuostatai</a>`:'<span class="mut">–</span>'}</td>
@@ -1066,6 +1068,7 @@ async function renderTournament(id, tab){
    <span class="badge ${T.status==='registracija'?'reg':T.status==='vyksta'?'live':''}">${STATUS[T.status]}</span>
    ${rulesHref(T)?`<a href="${esc(rulesHref(T))}" target="_blank" rel="noopener">Nuostatai</a>`:''}</div>
    ${T.about?`<p class="sub" style="margin-top:16px">${esc(T.about)}</p>`:''}
+   ${canT()?`<div class="tact ondark"><a class="btn sm ghost" href="#/t/${T.id}/redaguoti">Redaguoti</a><button class="btn sm ghost" onclick="deleteT('${T.id}')">Ištrinti</button></div>`:isAdmin()?'<p class="foreign">Šį turnyrą tvarko kitas organizatorius</p>':''}
    <div class="tabs">${tabs.map(([k,l])=>`<a href="#/t/${T.id}/${k}" class="${k===tab?'on':''}">${esc(l)}</a>`).join('')}</div></div>`;
   let body='';
   if(tab==='zaidejai') body=viewPlayers();
@@ -1110,9 +1113,7 @@ function adminPanel(){
   const started = (T.groups&&T.groups.length) || T.bracket;
   return `<div class="admin-box"><div class="kicker">Organizatoriui</div>
   <div class="toolbar">
-    <a class="btn sm ghost" href="#/t/${T.id}/redaguoti">Redaguoti turnyrą</a>
     <select class="sc" onchange="setStatus(this.value)">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${k===T.status?'selected':''}>${l}</option>`).join('')}</select>
-    <button class="btn sm dark" onclick="deleteT()">Ištrinti turnyrą</button>
     ${isBoss()?`<label style="margin:0">Organizatorius</label><select class="sc" id="owner" disabled onchange="setOwner(this.value)"><option>…</option></select>`:''}
   </div>
   <div class="toolbar ctl"><select class="sc" title="Varžybų sistema" onchange="setSystem(this)">${Object.entries(SYSTEM).map(([k,l])=>`<option value="${k}" ${k===T.system?'selected':''}>${l}</option>`).join('')}</select>
@@ -1140,7 +1141,7 @@ async function setSystem(sel){
   T.system=v; T.groups=[]; T.finals=null; T.bracket=null; await saveT('Sistema pakeista');
 }
 async function setStatus(s){T.status=s; await saveT('Būsena pakeista')}
-async function deleteT(){ if(!confirm('Tikrai ištrinti visą turnyrą? To atšaukti nebus galima.')) return; const r=await api('delete',{id:T.id}); if(r.ok){toast('Ištrinta'); location.hash='#/'} else toast(r.error)}
+async function deleteT(id){ const n=((window._listItems||{})[id]||T||{}).name||''; if(!confirm(`Tikrai ištrinti visą turnyrą „${n}“? To atšaukti nebus galima.`)) return; const r=await api('delete',{id}); if(r.ok){toast('Ištrinta'); if(/^#?\/?$/.test(location.hash)) route(); else location.hash='#/'} else toast(r.error)}
 async function addPlayer(e){
   e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
   const name=niceName(f.name);
@@ -1296,22 +1297,22 @@ function shareData(id){
 }
 function toggleShare(btn,id){
   const w=btn.parentNode; const old=w.querySelector('.sharemenu'); if(old){old.remove();return}
-  const {url,text,title}=shareData(id); const e=encodeURIComponent; const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const {url,text,title}=shareData(id); const e=encodeURIComponent; const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent), mobile=ios||/Android/i.test(navigator.userAgent); const mail=e(title)+'&body='+e(text+'\r\n\r\n'+url);
   const items=[
     navigator.share && mobile ? ['Kitos programos…', '#', 'native'] : null,
     ['WhatsApp', 'https://wa.me/?text='+e(text+' '+url)],
     ['Viber', 'viber://forward?text='+e(text+' '+url), 'viber'],
     ['Messenger', mobile ? 'fb-messenger://share/?link='+e(url) : '#', mobile?'':'copy-messenger'],
     ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u='+e(url)],
-    ['Gmail', 'https://mail.google.com/mail/?view=cm&fs=1&su='+e(title)+'&body='+e(text+'\n\n'+url)],
-    ['El. paštas', 'mailto:?subject='+e(title)+'&body='+e(text+'\n\n'+url)],
+    ['Gmail', ios ? 'googlegmail:///co?subject='+mail : mobile ? 'mailto:?subject='+mail : 'https://mail.google.com/mail/?view=cm&fs=1&su='+mail, mobile?'gmail':''],   // telefone mail.google.com atidaro programėlę be teksto
+    ['El. paštas', 'mailto:?subject='+mail],
     ['Kopijuoti nuorodą', '#', 'copy'],
   ].filter(Boolean);
   const m=document.createElement('div'); m.className='sharemenu';
   m.innerHTML=items.map(([l,h,a])=>`<a href="${h}" ${a?`data-a="${a}"`:/^https:/.test(h)?'target="_blank" rel="noopener"':''}>${l}</a>`).join('');   // programėlių nuorodos (viber:, mailto:) – be naujo lango, kitaip lieka tuščias langas
   m.addEventListener('click',async ev=>{
     const a=ev.target.closest('a'); if(!a) return; const act=a.dataset.a;
-    if(act==='viber'){ try{ navigator.clipboard.writeText(text+' '+url).then(()=>toast('Atidaromas Viber. Jei neatsidaro – kvietimas nukopijuotas, įklijuokite jį pokalbyje'),()=>{}); }catch(_){} }
+    if(act==='viber'||act==='gmail'){ try{ navigator.clipboard.writeText(text+' '+url).then(()=>toast(act==='viber'?'Atidaromas Viber. Jei neatsidaro – kvietimas nukopijuotas, įklijuokite jį pokalbyje':'Atidaromas paštas. Jei laiškas tuščias – kvietimas nukopijuotas, įklijuokite jį'),()=>{}); }catch(_){} }
     else if(act){ ev.preventDefault();
       if(act==='native'){ try{await navigator.share({title,text,url})}catch(_){} }
       else { try{await navigator.clipboard.writeText(url)}catch(_){prompt('Nukopijuokite nuorodą:',url)} toast(act==='copy-messenger'?'Nuoroda nukopijuota – įklijuokite ją Messenger pokalbyje':'Nuoroda nukopijuota'); if(act==='copy-messenger') window.open('https://www.messenger.com/','_blank'); }
